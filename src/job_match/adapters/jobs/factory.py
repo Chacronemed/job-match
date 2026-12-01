@@ -24,6 +24,17 @@ REQUIRED_ENV: dict[str, tuple[str, ...]] = {
 KNOWN_SOURCES = tuple(REQUIRED_ENV)
 
 
+def source_fact_reader(name: str) -> Callable[[dict], dict] | None:
+    """What reads a stored raw payload of source `name` back into the `Job` fields its
+    adapter fills from structured data (declared experience, occupation code, salary).
+    None for a source that has no such fields."""
+    if name == "france_travail":
+        from job_match.adapters.jobs.france_travail import source_facts
+
+        return source_facts
+    return None
+
+
 def missing_env(name: str) -> list[str]:
     """Env vars required by `name` that are unset or empty."""
     return [var for var in REQUIRED_ENV.get(name, ()) if not os.environ.get(var)]

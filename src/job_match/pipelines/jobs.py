@@ -1,10 +1,11 @@
 import json
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from job_match.adapters.jobs.base import JobSource, source_payload
+from job_match.adapters.jobs.factory import source_fact_reader
 from job_match.config.schema import Profile, Settings
 from job_match.dedup.engine import DedupEngine
 from job_match.dedup.fingerprint import compute_fingerprint
@@ -36,6 +37,7 @@ from job_match.pipelines.closure import check_closed
 from job_match.pipelines.outage import banner, detect_collection_outages
 from job_match.scoring.engine import ScoringEngine
 from job_match.scoring.native import NativeRuleScorer
+from job_match.tracking.constants import TRACKED_STATUSES, job_key
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +85,10 @@ def run_jobs(
     strong = 0
     stretch = 0
     rqth = {"recruiter": 0, "end_client": 0}
+    rejected_by_occupation: dict[str, int] = {}
+    # Offers I kept or applied to: a rejection by today's rules never overwrites them.
+    tracked = ApplicationRepository(db.conn).keys_with_status(TRACKED_STATUSES)
+    protected = 0
     errors = 0
     raw_stored = 0
     by_source: dict[str, dict[str, int]] = {}
@@ -144,8 +150,8 @@ def run_jobs(
             offer_dept = department_of(job.location) or "?"
             by_department[offer_dept] = by_department.get(offer_dept, 0) + 1
 
-            # Experience
-            exp = exp_parser.parse(job.description)
+            # Experience: the source's own field first, then the text
+            exp = exp_parser.parse_offer(job.description, job.declared_experience)
             job = replace(job, experience=exp)
 
             # Fingerprint (computed before gate so rejected jobs are also deduped on re-run)
@@ -161,6 +167,18 @@ def run_jobs(
                 ",".join(str(r) for r in elig.reasons) or "-",
             )
             if not elig.eligible:
+                kept = _protected_row(job, tracked, job_repo)
+                if kept is not None:
+                    # Kept or applied: its stored verdict stays, the offer is still open.
+                    protected += 1
+                    if kept.id is not None:
+                        seen_ids.append(kept.id)
+                    if kept.eligibility is Eligibility.STRETCH:
+                        stretch += 1
+                    else:
+                        eligible += 1
+                        counts["eligible"] += 1
+                    continue
                 rejection = ", ".join(str(r) for r in elig.reasons)
                 job = replace(
                     job,
@@ -169,6 +187,7 @@ def run_jobs(
                     scoring_breakdown=_rejected_breakdown(elig, exp),
                 )
                 _count_rqth(elig, rqth)
+                _count_occupation(elig, rejected_by_occupation)
                 rejected_jobs += 1  # one per job, regardless of how many reasons
                 for r in elig.reasons:
                     rejected_by_reason[str(r)] = rejected_by_reason.get(str(r), 0) + 1
@@ -294,6 +313,8 @@ def run_jobs(
         stretch=stretch,
         rqth_recruiter=rqth["recruiter"],
         rqth_end_client=rqth["end_client"],
+        rejected_by_occupation=rejected_by_occupation,
+        protected=protected,
         checked=closure.checked,
         closed=closure.closed,
         suspended=closure.suspended,
@@ -361,6 +382,54 @@ def _count_rqth(elig: EligibilityResult, counts: dict[str, int]) -> None:
             counts["end_client"] += 1
 
 
+def _count_occupation(elig: EligibilityResult, counts: dict[str, int]) -> None:
+    if elig.occupation_code:
+        counts[elig.occupation_code] = counts.get(elig.occupation_code, 0) + 1
+
+
+def _protected_row(job: Job, tracked: set[str], job_repo: JobRepository) -> Job | None:
+    """The stored row of an offer I kept or applied to, when it is eligible or stretch: the
+    row a rejection by the current rules must leave alone. None otherwise (not tracked, not
+    stored yet, or already rejected)."""
+    if job_key(job.source, job.source_job_id) not in tracked:
+        return None
+    stored = job_repo.get_by_key(job.source, job.source_job_id)
+    if stored is None or stored.eligibility not in (Eligibility.ELIGIBLE, Eligibility.STRETCH):
+        return None
+    return stored
+
+
+def _with_source_facts(
+    job: Job,
+    raw_repo: RawPayloadRepository,
+    readers: dict[str, Callable[[dict], dict] | None],
+) -> tuple[Job, bool]:
+    """A stored job with its source fields (declared experience, occupation code, salary)
+    read back from its newest raw payload, for rows collected before those columns existed.
+    (job, True) when something was filled; a job that has one already is left as it is."""
+    if (
+        job.declared_experience is not None
+        or job.occupation_code is not None
+        or job.salary_min is not None
+    ):
+        return job, False
+    if job.source not in readers:
+        readers[job.source] = source_fact_reader(job.source)
+    reader = readers[job.source]
+    if reader is None:
+        return job, False
+    payload = raw_repo.latest(job.source, job.source_job_id)
+    if payload is None:
+        return job, False
+    try:
+        facts = reader(json.loads(payload))
+    except (ValueError, TypeError):
+        return job, False
+    if not any(v is not None for v in facts.values()):
+        return job, False
+    return replace(job, **facts), True
+
+
 def reprocess_jobs(
     profile: Profile,
     settings: Settings,
@@ -374,7 +443,11 @@ def reprocess_jobs(
     """Re-apply the gate and the scorer to jobs already in the DB. No network calls.
 
     For when the rules change — a new relevance veto, a new threshold — and the question
-    is what the current rules say about the data we already have. Dedup is replayed in
+    is what the current rules say about the data we already have. The source fields added
+    since an offer was collected (declared experience, occupation code, salary) are read back
+    from its raw payload first. An offer I kept or applied to that the current rules reject
+    is left exactly as stored and only reported (`protected`, `protected_jobs`). Dedup is
+    replayed in
     collection order: a pair the original run could not see is linked now (the employer was
     hidden on one side, or the two postings arrived in the same run), and a stored link the
     current rules no longer make is removed, which frees the job for the digest. Self-links
@@ -386,8 +459,11 @@ def reprocess_jobs(
     job_repo = JobRepository(db.conn)
     company_repo = CompanyRepository(db.conn)
     dup_repo = JobDuplicateRepository(db.conn)
+    raw_repo = RawPayloadRepository(db.conn)
     scoring_engine = ScoringEngine([NativeRuleScorer(aliases, vocabulary)])
     dedup_engine = DedupEngine(settings)
+    tracked = ApplicationRepository(db.conn).keys_with_status(TRACKED_STATUSES)
+    fact_readers: dict[str, Callable[[dict], dict] | None] = {}
 
     self_links = 0
     if not dry_run:
@@ -404,6 +480,13 @@ def reprocess_jobs(
     strong = 0
     stretch = 0
     rqth = {"recruiter": 0, "end_client": 0}
+    rejected_by_occupation: dict[str, int] = {}
+    rome_by_query: dict[str, int] = {}
+    protected_jobs: list[dict] = []
+    newly_rejected = 0
+    newly_rejected_by_reason: dict[str, int] = {}
+    newly_admitted = 0
+    backfilled = 0
     errors = 0
     new_links = 0
     removed_links = 0
@@ -414,10 +497,32 @@ def reprocess_jobs(
         offer_dept = department_of(stored.location) or "?"
         by_department[offer_dept] = by_department.get(offer_dept, 0) + 1
         try:
-            exp = exp_parser.parse(stored.description)
+            stored, filled = _with_source_facts(stored, raw_repo, fact_readers)
+            backfilled += filled
+            exp = exp_parser.parse_offer(stored.description, stored.declared_experience)
             job = replace(stored, experience=exp, fingerprint=compute_fingerprint(stored))
 
             elig = gate.evaluate(job, exp, profile, settings, aliases)
+            was_shown = stored.eligibility in (Eligibility.ELIGIBLE, Eligibility.STRETCH)
+            if (
+                not elig.eligible
+                and was_shown
+                and job_key(stored.source, stored.source_job_id) in tracked
+            ):
+                # Kept or applied: reported, never touched (not even its source fields).
+                protected_jobs.append({
+                    "key": job_key(stored.source, stored.source_job_id),
+                    "title": stored.title,
+                    "company": stored.company,
+                    "reasons": [str(r) for r in elig.reasons],
+                })
+                if stored.eligibility is Eligibility.STRETCH:
+                    stretch += 1
+                else:
+                    eligible += 1
+                    if stored.score is not None and stored.score >= settings.strong_threshold:
+                        strong += 1
+                continue
             if not elig.eligible:
                 rejection = ", ".join(str(r) for r in elig.reasons)
                 job = replace(
@@ -428,9 +533,19 @@ def reprocess_jobs(
                     scoring_breakdown=_rejected_breakdown(elig, exp),
                 )
                 _count_rqth(elig, rqth)
+                _count_occupation(elig, rejected_by_occupation)
+                if elig.occupation_code:
+                    query = stored.search_query or "?"
+                    rome_by_query[query] = rome_by_query.get(query, 0) + 1
                 rejected_jobs += 1
                 for r in elig.reasons:
                     rejected_by_reason[str(r)] = rejected_by_reason.get(str(r), 0) + 1
+                if was_shown:
+                    newly_rejected += 1
+                    for r in elig.reasons:
+                        newly_rejected_by_reason[str(r)] = (
+                            newly_rejected_by_reason.get(str(r), 0) + 1
+                        )
             else:
                 breakdown = scoring_engine.score(job, profile, settings, elig, exp)
                 job = replace(
@@ -440,6 +555,8 @@ def reprocess_jobs(
                     score=breakdown.score,
                     scoring_breakdown=breakdown,
                 )
+                if stored.eligibility is Eligibility.REJECTED:
+                    newly_admitted += 1
                 if elig.stretch:
                     stretch += 1
                 else:
@@ -487,6 +604,14 @@ def reprocess_jobs(
         stretch=stretch,
         rqth_recruiter=rqth["recruiter"],
         rqth_end_client=rqth["end_client"],
+        rejected_by_occupation=rejected_by_occupation,
+        rome_by_query=rome_by_query,
+        protected=len(protected_jobs),
+        protected_jobs=protected_jobs,
+        newly_rejected=newly_rejected,
+        newly_rejected_by_reason=newly_rejected_by_reason,
+        newly_admitted=newly_admitted,
+        backfilled=backfilled,
         errors=errors,
         by_department=by_department,
     )

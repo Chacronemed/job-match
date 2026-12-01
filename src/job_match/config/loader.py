@@ -222,6 +222,11 @@ def load_settings(path: Path) -> Settings:
         seniority_min_years={
             str(k): int(v) for k, v in (raw.get("seniority_min_years") or {}).items()
         },
+        compound_tools=[
+            " ".join(t.lower().split())
+            for t in _str_list(raw.get("compound_tools"), "compound_tools", path)
+            if t.strip()
+        ],
         sources=_parse_sources(raw.get("sources"), path),
         experience=_parse_experience(raw.get("experience"), path),
         eligibility=_parse_eligibility(raw.get("eligibility"), path),
@@ -446,6 +451,7 @@ def _parse_title_relevance(value: object, path: Path) -> TitleRelevanceConfig:
         core_overrides=_str_list(
             raw.get("core_overrides"), "title_relevance.core_overrides", path
         ),
+        blocklist=_str_list(raw.get("blocklist"), "title_relevance.blocklist", path),
         core_points=_int(
             raw.get("core_points", d.core_points), "title_relevance.core_points", path
         ),
@@ -464,7 +470,24 @@ def _parse_experience(value: object, path: Path) -> ExperienceConfig:
     years = raw.get("stretch_years", d.stretch_years)
     if isinstance(years, bool) or not isinstance(years, int | float) or years < 0:
         raise ConfigError(f"experience.stretch_years must be a number >= 0 (in {path})")
-    return ExperienceConfig(stretch_years=float(years))
+    salary = raw.get("senior_salary_min", d.senior_salary_min)
+    if salary is not None and (
+        isinstance(salary, bool) or not isinstance(salary, int | float) or salary <= 0
+    ):
+        raise ConfigError(
+            f"experience.senior_salary_min must be a number > 0 or null (in {path})"
+        )
+    penalty = _int(
+        raw.get("senior_salary_penalty", d.senior_salary_penalty),
+        "experience.senior_salary_penalty", path,
+    )
+    if penalty > 0:
+        raise ConfigError(f"experience.senior_salary_penalty must be <= 0 (in {path})")
+    return ExperienceConfig(
+        stretch_years=float(years),
+        senior_salary_min=float(salary) if salary is not None else None,
+        senior_salary_penalty=penalty,
+    )
 
 
 def _parse_eligibility(value: object, path: Path) -> EligibilityConfig:
@@ -477,6 +500,11 @@ def _parse_eligibility(value: object, path: Path) -> EligibilityConfig:
         rqth_recruiters=_str_list(
             raw.get("rqth_recruiters"), "eligibility.rqth_recruiters", path
         ),
+        rome_codes=[
+            c.strip().upper()
+            for c in _str_list(raw.get("rome_codes"), "eligibility.rome_codes", path)
+            if c.strip()
+        ],
     )
 
 

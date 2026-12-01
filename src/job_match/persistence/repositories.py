@@ -211,6 +211,9 @@ def _row_to_job(row: sqlite3.Row) -> Job:
         score=row["score"],
         scoring_breakdown=bd,
         search_query=row["search_query"],
+        declared_experience=row["declared_experience"],
+        occupation_code=row["occupation_code"],
+        salary_min=row["salary_min"],
     )
 
 
@@ -293,6 +296,15 @@ class RawPayloadRepository:
             return False
         return self.save(payload)
 
+    def latest(self, source: str, source_item_id: str) -> str | None:
+        """The newest stored payload of one item, as JSON text; None when none is kept."""
+        row = self._conn.execute(
+            "SELECT payload_json FROM raw_payloads WHERE source_id = ? AND source_item_id = ?"
+            " ORDER BY fetched_at DESC LIMIT 1",
+            (source, source_item_id),
+        ).fetchone()
+        return row["payload_json"] if row else None
+
     def prune(self, older_than: datetime) -> int:
         """Delete payloads fetched before `older_than`. No VACUUM: SQLite reuses the freed
         pages for the next inserts, so the file settles at its steady-state size."""
@@ -324,8 +336,9 @@ class JobRepository:
                 experience_min, experience_max, experience_status, experience_evidence,
                 experience_excludes_apprenticeship,
                 eligibility, rejection_reason, score, scoring_breakdown, needs_review,
-                search_query, title_normalized, location_dept
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                search_query, title_normalized, location_dept,
+                declared_experience, occupation_code, salary_min
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(source_id, source_job_id) DO UPDATE SET
                 title              = excluded.title,
                 company            = excluded.company,
@@ -351,7 +364,10 @@ class JobRepository:
                 needs_review       = excluded.needs_review,
                 search_query       = COALESCE(excluded.search_query, jobs.search_query),
                 title_normalized   = excluded.title_normalized,
-                location_dept      = excluded.location_dept
+                location_dept      = excluded.location_dept,
+                declared_experience = excluded.declared_experience,
+                occupation_code    = excluded.occupation_code,
+                salary_min         = excluded.salary_min
             RETURNING id
             """,
             (
@@ -382,6 +398,9 @@ class JobRepository:
                 job.search_query,
                 normalize_title(job.title),
                 department_of(job.location),
+                job.declared_experience,
+                job.occupation_code,
+                job.salary_min,
             ),
         ).fetchone()
         self._conn.commit()
@@ -390,6 +409,13 @@ class JobRepository:
     def get(self, job_id: int) -> Job | None:
         row = self._conn.execute(
             "SELECT * FROM jobs WHERE id = ?", (job_id,)
+        ).fetchone()
+        return _row_to_job(row) if row else None
+
+    def get_by_key(self, source: str, source_job_id: str) -> Job | None:
+        row = self._conn.execute(
+            "SELECT * FROM jobs WHERE source_id = ? AND source_job_id = ?",
+            (source, source_job_id),
         ).fetchone()
         return _row_to_job(row) if row else None
 
@@ -875,6 +901,12 @@ class RunRepository:
                         "fetched": summary.fetched,
                         "normalized": summary.normalized,
                         "rejected_by_reason": summary.rejected_by_reason,
+                        "rejected_by_occupation": summary.rejected_by_occupation,
+                        "protected": summary.protected,
+                        "newly_rejected": summary.newly_rejected,
+                        "newly_rejected_by_reason": summary.newly_rejected_by_reason,
+                        "newly_admitted": summary.newly_admitted,
+                        "backfilled": summary.backfilled,
                         "duplicates": summary.duplicates,
                         "self_links_dropped": summary.self_links_dropped,
                         "stale_links_dropped": summary.stale_links_dropped,
@@ -1379,6 +1411,14 @@ class ApplicationRepository:
             )
             for r in rows
         ]
+
+    def keys_with_status(self, statuses: tuple[str, ...]) -> set[str]:
+        """The job keys (`source:source_job_id`) of the applications in one of `statuses`."""
+        marks = ",".join("?" * len(statuses))
+        rows = self._conn.execute(
+            f"SELECT job_key FROM applications WHERE status IN ({marks})", statuses
+        ).fetchall()
+        return {r["job_key"] for r in rows}
 
     def list_skill_overrides(self) -> list[str]:
         """Skills marked "je maîtrise" on the dashboard, by name."""

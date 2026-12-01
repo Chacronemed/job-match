@@ -17,7 +17,8 @@ from job_match.tracking.constants import JOB_KEY_RE
 JOB_KEYS = {
     "id", "key", "group", "section", "title", "company", "department", "location", "contract",
     "source", "ats",
-    "score", "required_years", "experience_status", "collected_at", "published_at",
+    "score", "required_years", "experience_status", "probably_senior", "collected_at",
+    "published_at",
     "posted_at", "age_days", "url", "explanations", "positive", "negative", "missing", "why",
     "description_excerpt", "ai_hash", "apply_form", "closed",
 }

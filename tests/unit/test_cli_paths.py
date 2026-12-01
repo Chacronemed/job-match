@@ -238,6 +238,55 @@ def test_reprocess_summary_with_limit_zero_prints_counts_without_titles(capsys):
     assert "Externatic" not in out and "Collective.work" not in out
 
 
+def _replay_summary() -> RunSummary:
+    return RunSummary(
+        pipeline="jobs_reprocess",
+        fetched=120,
+        rejected_jobs=40,
+        rejected_by_reason={"EXPERIENCE": 22, "ROME": 9},
+        rejected_by_occupation={"J1102": 5, "K1103": 3, "J1506": 1},
+        newly_rejected=12,
+        newly_rejected_by_reason={"EXPERIENCE": 7, "ROME": 5},
+        newly_admitted=2,
+        backfilled=97,
+        protected=1,
+        protected_jobs=[{
+            "key": "france_travail:TST8ANS", "title": "DevSecOps Engineer",
+            "company": "Exemple SAS", "reasons": ["EXPERIENCE"],
+        }],
+        rome_by_query={"private-keyword": 6, "other-keyword": 3},
+        eligible=80,
+    )
+
+
+def test_reprocess_summary_counts_what_the_replay_changed(capsys):
+    """Public log: the counts and the ROME codes, never a title, a company or a keyword."""
+    _print_reprocess_summary(_replay_summary(), _top(), limit=0, dry_run=True)
+
+    out = capsys.readouterr().out
+    assert "newly rejected: 12" in out
+    assert "EXPERIENCE: 7" in out and "ROME: 5" in out
+    assert "newly admitted: 2" in out
+    assert "source fields read back from raw payloads: 97" in out
+    assert "ROME rejections per code: J1102 5, K1103 3, J1506 1" in out
+    assert "protected:  1" in out
+    assert "DevSecOps" not in out and "Exemple SAS" not in out
+    assert "TST8ANS" not in out
+    assert "private-keyword" not in out and "per search keyword" not in out
+
+
+def test_reprocess_report_lists_the_protected_offers_and_the_keywords(capsys):
+    """`--report`, local use: which kept offers the rules would reject, which keyword
+    brought the offers the ROME gate rejects."""
+    _print_reprocess_summary(_replay_summary(), _top(), limit=0, dry_run=True, report=True)
+
+    out = capsys.readouterr().out
+    assert "ROME rejections per search keyword:" in out
+    assert out.index("private-keyword: 6") < out.index("other-keyword: 3")
+    assert "kept or applied offers the rules would reject (untouched):" in out
+    assert "france_travail:TST8ANS  DevSecOps Engineer  —  Exemple SAS  [EXPERIENCE]" in out
+
+
 def test_reprocess_summary_without_a_limit_shows_the_top_titles(capsys):
     _print_reprocess_summary(_reprocess_summary(), _top(), limit=None, dry_run=False)
 

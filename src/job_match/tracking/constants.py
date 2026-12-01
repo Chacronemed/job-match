@@ -10,6 +10,9 @@ STATUSES = ("to_review", "to_apply", "applied", "interview", "rejected", "ignore
 LABELS = ("good_fit", "off_topic", "too_senior", "missing_skill", "location")
 # Jobs still waiting for me: shown in the digest. Every other status is handled.
 ACTIVE_STATUSES = ("to_review", "to_apply")
+# Offers I kept or applied to: the Candidatures board shows them, closed offer or not, and a
+# rule change never takes their stored verdict away (pipelines/jobs.py).
+TRACKED_STATUSES = ("to_apply", "applied", "interview", "rejected")
 # A follow-up stops mattering once the application is closed either way.
 NO_FOLLOW_UP_STATUSES = ("rejected", "ignored")
 

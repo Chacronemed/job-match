@@ -170,6 +170,18 @@ describe("M24 explanation lines", () => {
     assert.equal(other.start, 50);
     assert.deepEqual(S.breakdown({ score: 50, explanations: ["Title relevance: near (+0)"] }).lines, []);
   });
+
+  test("the salary signal is a down line of the ledger, and the sum still closes", () => {
+    const b = S.breakdown({ score: 63, section: "eligible", explanations: [
+      "Matched preferred: kubernetes (+3)", "Title relevance: core (+20)",
+      "Probably senior: minimum salary 58000 EUR (-10)",
+    ] });
+    assert.equal(b.unread, 0);
+    assert.equal(b.start, 50);
+    const senior = b.lines[b.lines.length - 1];
+    assert.deepEqual([senior.kind, senior.value], ["down", -10]);
+    assert.match(senior.label, /^probablement senior\u00a0: salaire minimum 58\s000\u00a0€$/);
+  });
 });
 
 describe("dashboard scope (app.js, the screens, dashboard.js)", () => {

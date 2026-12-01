@@ -390,7 +390,7 @@
     var meta = [];
     if (j.location) meta.push(j.location);
     var years = fmtYears(j.required_years);
-    if (years !== null) meta.push(years + " an" + (years === "0" || years === "1" ? "" : "s") + " requis");
+    if (years !== null) meta.push(years + " an" + (j.required_years < 2 ? "" : "s") + " requis");
     if (j.source) meta.push("source : " + j.source);
     if (!j.published_at) meta.push("pas de date de publication à la source");
     if (j.posted_at) meta.push("publiée le " + fmtDate(j.posted_at));

@@ -1,5 +1,7 @@
 """Shared term matching for skills (scorer + relevance gate) and title keywords."""
 import re
+from collections.abc import Iterable
+from functools import lru_cache
 
 from job_match.normalization.text import normalize_text
 
@@ -29,23 +31,71 @@ def canonical_skill(
     return None
 
 
-def find_term(text: str, term: str) -> re.Match[str] | None:
-    """Whole-term, case-insensitive match: `ci/cd` works, `java` never matches `javascript`."""
-    return re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text, re.IGNORECASE)
+Spans = tuple[tuple[int, int], ...]
+
+
+@lru_cache(maxsize=8)
+def _compound_res(compounds: tuple[str, ...]) -> tuple[re.Pattern[str], ...]:
+    """One pattern per compound tool name: its words joined by spaces, hyphens or
+    underscores ("Azure DevOps", "azure-devops"), whole-term like `find_term`."""
+    patterns = []
+    for name in compounds:
+        words = [re.escape(w) for w in re.split(r"[\s\-_]+", name.strip().lower()) if w]
+        if len(words) > 1:
+            patterns.append(
+                re.compile(r"(?<!\w)" + r"[\s\-_]+".join(words) + r"(?!\w)", re.IGNORECASE)
+            )
+    return tuple(patterns)
+
+
+def compound_spans(text: str, compounds: Iterable[str]) -> Spans:
+    """Where the compound tool names (`settings.compound_tools`) occur in `text`.
+
+    "Azure DevOps" is one tool: computed once per text, then given to `find_term` /
+    `find_skill` so "azure" and "devops" never match inside it.
+    """
+    return tuple(
+        m.span() for pattern in _compound_res(tuple(compounds)) for m in pattern.finditer(text)
+    )
+
+
+def _inside(span: tuple[int, int], within: Spans) -> bool:
+    """`span` is a strict part of a compound occurrence (the whole occurrence is not)."""
+    start, end = span
+    return any(lo <= start and end <= hi and (end - start) < (hi - lo) for lo, hi in within)
+
+
+def find_term(text: str, term: str, within: Spans = ()) -> re.Match[str] | None:
+    """Whole-term, case-insensitive match: `ci/cd` works, `java` never matches `javascript`.
+
+    `within`: the text's compound spans; an occurrence that is only a part of one is skipped
+    ("devops" in "Azure DevOps"), the next occurrence may still match."""
+    pattern = r"(?<!\w)" + re.escape(term) + r"(?!\w)"
+    if not within:
+        return re.search(pattern, text, re.IGNORECASE)
+    for m in re.finditer(pattern, text, re.IGNORECASE):
+        if not _inside(m.span(), within):
+            return m
+    return None
 
 
 def contains_term(text: str, term: str) -> bool:
     return find_term(text, term) is not None
 
 
-def find_skill(text: str, name: str, aliases: dict[str, list[str]]) -> re.Match[str] | None:
-    """Earliest match of the skill or one of its aliases, None when absent."""
-    found = [m for form in skill_forms(name, aliases) if (m := find_term(text, form))]
+def find_skill(
+    text: str, name: str, aliases: dict[str, list[str]], within: Spans = ()
+) -> re.Match[str] | None:
+    """Earliest match of the skill or one of its aliases, None when absent. `within`: see
+    `find_term`; a skill or an alias spelled like the compound itself still matches it."""
+    found = [m for form in skill_forms(name, aliases) if (m := find_term(text, form, within))]
     return min(found, key=lambda m: m.start()) if found else None
 
 
-def matches_skill(text: str, name: str, aliases: dict[str, list[str]]) -> bool:
-    return find_skill(text, name, aliases) is not None
+def matches_skill(
+    text: str, name: str, aliases: dict[str, list[str]], within: Spans = ()
+) -> bool:
+    return find_skill(text, name, aliases, within) is not None
 
 
 SNIPPET_MAX = 160

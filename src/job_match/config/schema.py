@@ -220,6 +220,10 @@ class TitleRelevanceConfig:
       is near, "Chargé marketing" is out);
     * none of them -> `other_points`, a penalty, not a veto: the recall stays wide.
 
+    `blocklist` is checked before all of them: trades that are never ours whatever else the
+    title says (médecin, infirmier, pharmacien…), vetoed like `off_domain` even next to a
+    core term ("Médecin coordonnateur de plateforme"). The safety net behind the ROME gate.
+
     Prefix matching, accent- and case-insensitive ("infra" matches "Infrastructure"), except
     `core_overrides`: whole words, so "sales" never matches "Salesforce".
     Empty `core` = feature off: the legacy `title_bonus` keyword bonus applies instead.
@@ -230,6 +234,7 @@ class TitleRelevanceConfig:
     off_domain: list[str] = field(default_factory=list)
     off_domain_sectors: list[str] = field(default_factory=list)
     core_overrides: list[str] = field(default_factory=list)
+    blocklist: list[str] = field(default_factory=list)
     core_points: int = 20
     near_points: int = 0
     other_points: int = -15
@@ -243,18 +248,31 @@ class TitleRelevanceConfig:
 class ExperienceConfig:
     """`stretch_years`: a job whose required years exceed the candidate's by at most this
     much is STRETCH instead of rejected (every other gate still applies). 0 = no stretch
-    tier. Above the band the experience gate rejects as it always did."""
+    tier. Above the band the experience gate rejects as it always did.
+
+    `senior_salary_min`: when no required years are found anywhere (the source's experience
+    field, the text, a seniority keyword) and the offer's minimum yearly salary is at or
+    above this, the offer is "probably senior": `senior_salary_penalty` points (negative) on
+    its score, shown as such, never a rejection. None = signal off."""
 
     stretch_years: float = 0
+    senior_salary_min: float | None = None
+    senior_salary_penalty: int = -10
 
 
 @dataclass
 class EligibilityConfig:
     """`exclude_rqth_reserved`: reject offers reserved for RQTH / BOETH holders (a hard
     gate, reason RESERVED_RQTH). Inclusive wording ("ouvert aux personnes en situation de
-    handicap") never rejects."""
+    handicap") never rejects.
+
+    `rome_codes`: the occupation-code prefixes an offer may be filed under ("M18" = every
+    M18xx code). An offer whose source gives a code outside them is rejected with ROME; an
+    offer with no code (every source but France Travail) is never rejected by this gate.
+    Empty = gate off."""
 
     exclude_rqth_reserved: bool = False
+    rome_codes: list[str] = field(default_factory=list)
     # Recruiters whose job is placing RQTH candidates (a Talents Handicap forum offer never
     # says "réservé"). Matched on the company name or on their own boilerplate sentence; same
     # RESERVED_RQTH rejection, only while `exclude_rqth_reserved` is on.
@@ -384,6 +402,9 @@ class Settings:
     title_bonus: int = 10
     ft_requests_per_second: float = 3.0
     seniority_min_years: dict[str, int] = field(default_factory=dict)
+    # Tool names made of other skills' names ("azure devops", "github actions"): inside one,
+    # its words never count as skills of their own (normalization/skills.py).
+    compound_tools: list[str] = field(default_factory=list)
     sources: SourcesConfig = field(default_factory=SourcesConfig)
     scoring: ScoringConfig = field(default_factory=ScoringConfig)
     funding: FundingConfig = field(default_factory=FundingConfig)

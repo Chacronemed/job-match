@@ -184,7 +184,7 @@
     }
     var facts = [
       fact("Contrat", j.contract && j.contract !== "UNKNOWN" ? j.contract : "Contrat inconnu"),
-      fact("Expérience demandée", yearsText(j.required_years))
+      fact("Expérience demandée", yearsText(j.required_years, j.probably_senior))
     ];
     if (desc.salary) facts.push(fact("Salaire", desc.salary));
     var posted = fact("Publiée", ageText(j.age_days));

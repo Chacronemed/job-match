@@ -44,7 +44,8 @@ def test_why_lists_skills_unlisted_lowered_and_experience():
                      {"name": "kafka", "snippet": "Kafka en prod"}],
         "lowered": [{"name": "sap", "weight": -5, "snippet": "Un peu de SAP"}],
         "experience": {"required_years": 3.0, "basis": "explicit",
-                       "sentence": "Minimum 3 ans", "excludes_apprenticeship": True},
+                       "sentence": "Minimum 3 ans", "excludes_apprenticeship": True,
+                       "probably_senior": False, "salary_min": None},
     }
     assert "never exported" not in str(why)
 
@@ -55,7 +56,8 @@ def test_an_old_row_has_no_basis_and_falls_back_on_the_parser():
     why = why_entry(_job(_bd(positive_matches=("docker",)), experience=exp))
     assert why["skills"] == [{"name": "docker", "weight": None, "snippet": None}]
     assert why["experience"] == {"required_years": 2.0, "basis": None, "sentence": None,
-                                 "excludes_apprenticeship": True}
+                                 "excludes_apprenticeship": True,
+                                 "probably_senior": False, "salary_min": None}
 
 
 def test_evidence_is_capped():

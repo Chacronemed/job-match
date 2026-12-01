@@ -295,6 +295,20 @@ WORKDAY_BOARDS = [
 ]
 
 
+def test_jobs_markdown_counts_the_rome_gate_per_code_and_the_protected_offers():
+    summary = RunSummary(
+        pipeline="jobs", fetched=50, rejected_jobs=12,
+        rejected_by_reason={"ROME": 9, "EXPERIENCE": 3},
+        rejected_by_occupation={"K1103": 2, "J1102": 6, "J1506": 1}, protected=1,
+    )
+    md = jobs_markdown(summary, 10.0)
+    assert "| ROME | 9 |" in md
+    assert "ROME hors famille, par code : J1102 6 · K1103 2 · J1506 1" in md
+    assert "1 offre(s) gardée(s) ou candidatée(s)" in md
+    plain = jobs_markdown(RunSummary(pipeline="jobs", fetched=5), 1.0)
+    assert "ROME" not in plain and "gardée" not in plain
+
+
 def test_jobs_markdown_lists_each_workday_board_with_its_status():
     from job_match.ops.summary import workday_counts
 
