@@ -11,6 +11,7 @@
 
   var BASIS_TEXT = {
     explicit: "chiffre explicite",
+    declared: "champ expérience de l’annonce",
     seniority: "mot-clé de séniorité",
     unknown: "inconnu",
     not_mentioned: "non mentionné"
@@ -90,7 +91,7 @@
     var text = years === null
       ? (e.basis === "explicit" ? "Pas de minimum chiffré" : "Années requises inconnues")
       : years === "0" ? "Aucune année exigée"
-        : years + (years === "1" ? " an requis" : " ans requis");
+        : years + (e.required_years < 2 ? " an requis" : " ans requis");  /* « 0,5 an » */
     var basis = e.basis && BASIS_TEXT[e.basis] ? BASIS_TEXT[e.basis] : "non recalculé";
     var verdict = job.section === "stretch" ? "à tenter" : "passe";
     var row = el("div", { class: "why-line gate" + (job.section === "stretch" ? " down" : "") }, [
@@ -99,6 +100,7 @@
     ]);
     if (e.sentence) row.appendChild(el("q", { class: "why-ev", text: e.sentence }));
     if (e.excludes_apprenticeship) row.appendChild(el("span", { class: "tag tag-flag", text: "hors stage et alternance" }));
+    if (e.probably_senior) row.appendChild(el("span", { class: "tag tag-flag", title: "Aucune année trouvée, mais un salaire minimum élevé : malus, pas un rejet", text: "probablement senior" }));
     return row;
   }
 
@@ -170,6 +172,9 @@
     [/^Title keyword match: (.+) \((\+?\d+)\)$/, function (m) { return "Mot-clé dans le titre : " + m[1] + " (" + m[2] + ")"; }],
     [/^Title relevance: (core|near|other) \(([+-]?\d+)\)$/, function (m) {
       return "Titre : " + { core: "métier visé", near: "métier proche", other: "hors des métiers visés" }[m[1]] + " (" + m[2] + ")";
+    }],
+    [/^Probably senior: minimum salary (\d+) EUR \((-?\d+)\)$/, function (m) {
+      return "Probablement senior\u00a0: salaire minimum " + Number(m[1]).toLocaleString("fr-FR") + "\u00a0€ (" + m[2] + ")";
     }],
     [/^Profile section: (.+) \(x([\d.]+)\)$/, function (m) { return "Demandée dans le profil : " + m[1] + " (poids ×" + m[2].replace(".", ",") + ")"; }],
     [/^experience: internships\/work-study excluded from required years$/, function () { return "Expérience : stages et alternance exclus des années requises"; }]

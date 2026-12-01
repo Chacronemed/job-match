@@ -5,6 +5,7 @@ The title decides because the description lies by omission: a recruiter post tha
 Docker, or a hardware test bench in a defence plant, passed the skill gate and scored like a
 DevOps job (docs/diagnostics/m24-scoring.md). The order is the rule:
 
+0. a blocklisted trade (médecin, infirmier…) is out, core term or not;
 1. a core term wins ("Ingénieur DevOps commercial"…), unless the title also names a role
    that is not ours (core_overrides: sales, product owner, project manager, recruiter): then
    it is "other", a penalty, never a veto;
@@ -34,6 +35,10 @@ class TitleFamily:
 
 def title_family(title: str, cfg: TitleRelevanceConfig) -> TitleFamily:
     """The family of `title`. Callers check `cfg.enabled` first."""
+    # Never ours, whatever else the title says: before the core terms, which protect from
+    # the lists below ("Médecin coordonnateur de plateforme" names a core term).
+    if term := title_keyword(title, cfg.blocklist):
+        return TitleFamily(OFF_DOMAIN, term, 0)
     if term := title_keyword(title, cfg.core):
         if role := title_term(title, cfg.core_overrides):
             return TitleFamily(OTHER, role, cfg.other_points)
@@ -49,4 +54,6 @@ def title_family(title: str, cfg: TitleRelevanceConfig) -> TitleFamily:
 
 def is_off_domain(title: str, cfg: TitleRelevanceConfig) -> bool:
     """The gate's veto: another trade (or a sector with no IT role) named in the title."""
+    if title_keyword(title, cfg.blocklist):
+        return True  # the blocklist needs no family configured
     return cfg.enabled and title_family(title, cfg).family == OFF_DOMAIN

@@ -40,6 +40,8 @@ class ExperienceBasis(StrEnum):
     """Where the gate's required years came from, i.e. how much to trust them."""
 
     EXPLICIT = "explicit"  # a number in the text ("3 ans d'expérience", "up to 2 years")
+    # The source's own experience field ("8 An(s)", "Débutant accepté"): read before the text.
+    DECLARED = "declared"
     SENIORITY = "seniority"  # no number, a seniority keyword ("senior", "confirmé")
     UNKNOWN = "unknown"  # vague wording only ("première expérience", "solid experience")
     NOT_MENTIONED = "not_mentioned"
@@ -51,6 +53,9 @@ class RejectionReason(StrEnum):
     LOCATION = "LOCATION"
     TITLE = "TITLE"
     NOT_RELEVANT = "NOT_RELEVANT"  # no preferred skill and no target-role title keyword
+    # The source files the offer under an occupation code outside the configured families
+    # (France Travail's ROME code, `eligibility.rome_codes`).
+    ROME = "ROME"
     RESERVED_RQTH = "RESERVED_RQTH"  # reserved for RQTH / BOETH holders
 
 
@@ -83,6 +88,9 @@ class ExperienceRequirement:
     # The sentence the evidence came from, for display. Not stored in its own column: the
     # scoring breakdown carries it (`ScoringBreakdown.experience_detail`).
     sentence: str | None = None
+    # The years come from the source's own experience field (`Job.declared_experience`), not
+    # from the description. Not stored either: the breakdown's basis says "declared".
+    declared: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +113,8 @@ class EligibilityResult:
     # it names (if any).
     rqth_recruiter: str | None = None
     end_client: str | None = None
+    # The occupation code that got the offer rejected with ROME (None otherwise).
+    occupation_code: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,8 +150,9 @@ class ScoringBreakdown:
     evidence: dict[str, str] = field(default_factory=dict)
     weights: dict[str, int] = field(default_factory=dict)
     unlisted: dict[str, str] = field(default_factory=dict)
-    # {"required_years", "basis", "sentence", "excludes_apprenticeship"}, from the gate and
-    # the parser at scoring time. Empty for rows scored before it existed.
+    # {"required_years", "basis", "sentence", "excludes_apprenticeship", "probably_senior",
+    # "salary_min"}, from the gate and the parser at scoring time. Empty for rows scored
+    # before it existed; the last two only when the salary signal fired.
     experience_detail: dict = field(default_factory=dict)
 
 
@@ -167,6 +178,16 @@ class Job:
     score: int | None = None
     scoring_breakdown: ScoringBreakdown | None = None
     search_query: str | None = None  # source query (keyword) that returned the job
+    # What the source states in its own structured fields, mapped by the adapter to these
+    # neutral forms (None when the source has no such field or left it empty):
+    # the experience line as the source words it ("8 An(s)", "Débutant accepté"), parsed by
+    # the experience parser before the description;
+    declared_experience: str | None = None
+    # the occupation classification code (France Travail: the ROME code, "M1805");
+    occupation_code: str | None = None
+    # the minimum gross salary per year, in euros, when the source gives a yearly or
+    # monthly amount (never estimated from an hourly rate or from the text).
+    salary_min: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -326,6 +347,26 @@ class RunSummary:
     # end client (the same job may exist there directly). Counts only: names stay in the DB.
     rqth_recruiter: int = 0
     rqth_end_client: int = 0
+    # ROME rejections per occupation code ("K1103": 4): which families the code gate keeps
+    # out, to tune `eligibility.rome_codes`. Codes are public classifications, never keywords.
+    rejected_by_occupation: dict[str, int] = field(default_factory=dict)
+    # Kept or applied offers (tracking mirror) the current rules would reject: their stored
+    # row is left as it is, they are only counted here and listed by `job-match reprocess`.
+    protected: int = 0
+    # Reprocess only: offers that were eligible or stretch and are rejected now (they leave
+    # the Tri and the lists), per reason; `newly_rejected` counts each offer once.
+    newly_rejected: int = 0
+    newly_rejected_by_reason: dict[str, int] = field(default_factory=dict)
+    # Reprocess only: offers that were rejected and are eligible or stretch now.
+    newly_admitted: int = 0
+    # Reprocess only: stored offers whose source fields (declared experience, occupation
+    # code, salary) were read back from their raw payload.
+    backfilled: int = 0
+    # Reprocess only, never stored (titles and search keywords stay out of the runs table
+    # and of the public log): the protected offers as {key, title, company, reasons}, and
+    # the ROME rejections per search keyword that returned them.
+    protected_jobs: list[dict] = field(default_factory=list)
+    rome_by_query: dict[str, int] = field(default_factory=dict)
     # Closure check after collection: stored offers asked at the source, and how many it
     # said were gone. A check that got no clear answer counts in `errors`, never in `closed`.
     checked: int = 0

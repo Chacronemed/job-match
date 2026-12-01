@@ -67,6 +67,10 @@ class ScoringEngine:
             "sentence": eligibility.basis_evidence,
             "excludes_apprenticeship": experience.excludes_apprenticeship,
         }
+        # The salary signal, when the scorer applied it (scoring/native.py).
+        if native is not None and native.available and native.raw.get("probably_senior"):
+            experience_detail["probably_senior"] = True
+            experience_detail["salary_min"] = job.salary_min
 
         if primary is not None:
             return ScoringBreakdown(

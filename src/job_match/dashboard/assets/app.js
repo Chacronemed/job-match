@@ -119,9 +119,11 @@ window.JM = window.JM || {};
 
   /* The triage card's experience fact: "3 ans requis", "1,5 an requis" (French: singular
      below 2), or that the posting states no number. */
-  function yearsText(y) {
-    if (typeof y !== "number" || !isFinite(y)) return "Années non précisées";
-    if (y === 0) return "Aucune année exigée";
+  function yearsText(y, senior) {
+    /* `senior`: the salary signal (no years found, a high minimum salary). */
+    var hint = senior ? " · probablement senior" : "";
+    if (typeof y !== "number" || !isFinite(y)) return "Années non précisées" + hint;
+    if (y === 0) return "Aucune année exigée" + hint;
     return YEARS_NUM.format(y) + (y < 2 ? " an" : " ans") + " requis";
   }
 
@@ -890,7 +892,7 @@ window.JM = window.JM || {};
       expired ? el("span", { class: "status-badge is-expired", text: "Expirée", title: "La source a retiré l’offre" }) : null,
       archState ? el("span", { class: "status-badge is-archived", title: "Archivée automatiquement : « Réactiver » la remet dans la liste pour " + T.ARCHIVE.kept_days + " jours", text: "Archivée · " + T.archiveReason(archState) }) : null,
       el("span", { class: "pill", text: j.contract && j.contract !== "UNKNOWN" ? j.contract : "Contrat inconnu" }),
-      el("span", { class: "pill", text: yearsText(j.required_years) }),
+      el("span", { class: "pill", text: yearsText(j.required_years, j.probably_senior) }),
       el("span", { class: "pill", title: j.posted_at ? fmtDate(j.posted_at) : null, text: ageText(j.age_days) }),
       el("span", { class: "pill", title: j.source === "ats" ? "Page carrière de " + (j.company || "l’entreprise") : null, text: sourceText(j) || "Source inconnue" })
     ]);

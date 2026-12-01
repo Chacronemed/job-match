@@ -22,7 +22,12 @@ from job_match.normalization.location import (
     normalize_location,
     parse_department,
 )
-from job_match.normalization.skills import matches_skill, title_keyword, title_term
+from job_match.normalization.skills import (
+    compound_spans,
+    matches_skill,
+    title_keyword,
+    title_term,
+)
 from job_match.scoring.title import is_off_domain
 
 
@@ -31,15 +36,31 @@ def is_relevant(
     profile: Profile,
     target_title_keywords: list[str],
     aliases: dict[str, list[str]] | None = None,
+    compound_tools: list[str] | tuple[str, ...] = (),
 ) -> bool:
     """A job is a target role if it matches >=1 preferred skill (title or description,
-    aliases included) OR its title contains a target-role keyword. Empty keywords = gate off."""
+    aliases included) OR its title contains a target-role keyword. Empty keywords = gate off.
+
+    `compound_tools`: whole tool names ("azure devops"); their words alone validate no skill.
+    """
     if not target_title_keywords:
         return True
     if title_keyword(job.title, target_title_keywords):
         return True
     text = f"{job.title} {job.description}"
-    return any(matches_skill(text, s.name, aliases or {}) for s in profile.skills.preferred)
+    within = compound_spans(text, compound_tools)
+    return any(
+        matches_skill(text, s.name, aliases or {}, within) for s in profile.skills.preferred
+    )
+
+
+def occupation_allowed(code: str | None, prefixes: list[str]) -> bool:
+    """The occupation-code gate: a code the source gave must start with one of `prefixes`
+    ("M18" lets every M18xx in). No code, or no prefix configured, is never a rejection: we
+    do not reject on something the source did not say."""
+    if not prefixes or not code:
+        return True
+    return code.strip().upper().startswith(tuple(p.upper() for p in prefixes))
 
 
 def title_is_a_dev_role(title: str, relevance: RelevanceConfig) -> bool:
@@ -74,9 +95,19 @@ def evaluate(
     # and overrides the skill match — that is the point of it.
     if settings and (
         title_is_a_dev_role(job.title, settings.relevance)
-        or not is_relevant(job, profile, settings.relevance.target_title_keywords, aliases)
+        or not is_relevant(
+            job, profile, settings.relevance.target_title_keywords, aliases,
+            settings.compound_tools,
+        )
     ):
         reasons.append(RejectionReason.NOT_RELEVANT)
+    # 0'. Occupation code: France Travail's keyword search is full-text, so "plateforme" or
+    # "réseau" also bring back doctors and nurses, and one skill word in the description is
+    # enough to pass the relevance gate above. The source's own classification is not fooled.
+    rejected_code = None
+    if settings and not occupation_allowed(job.occupation_code, settings.eligibility.rome_codes):
+        reasons.append(RejectionReason.ROME)
+        rejected_code = (job.occupation_code or "").strip().upper()
     # 0a. Another trade in the title (recruitment, mechanics, hardware…): whatever skills the
     # description cites, the job is not ours. A core-family term saves it (scoring/title.py).
     if settings and is_off_domain(job.title, settings.title_relevance):
@@ -103,12 +134,7 @@ def evaluate(
     if settings and settings.seniority_min_years:
         seniority = infer_seniority(job.title, job.description, settings.seniority_min_years)
 
-    basis, basis_evidence = _basis(requirement, seniority)
-    if requirement.min_years is not None:
-        effective_min: float | None = requirement.min_years  # explicit wins
-    else:
-        # keyword fallback (may be 0 = no restriction)
-        effective_min = float(seniority[0]) if seniority else None
+    effective_min, basis, basis_evidence = _required(requirement, seniority)
 
     # Stretch band: candidate < required <= candidate + stretch_years is kept as STRETCH,
     # not rejected. Above the band the hard gate holds. 0 disables the band.
@@ -145,22 +171,32 @@ def evaluate(
         notes=notes,
         rqth_recruiter=recruiter,
         end_client=client,
+        occupation_code=rejected_code,
     )
 
 
-def _basis(
+def _required(
     requirement: ExperienceRequirement, seniority: tuple[int, str] | None
-) -> tuple[ExperienceBasis, str | None]:
-    """How the required years were found, with the sentence that says so."""
-    if requirement.min_years is not None:
-        return ExperienceBasis.EXPLICIT, requirement.sentence
-    if seniority is not None:
-        return ExperienceBasis.SENIORITY, seniority[1]
+) -> tuple[float | None, ExperienceBasis, str | None]:
+    """(required years, how they were found, the sentence that says so).
+
+    A number wins over a seniority keyword: the source's own experience field (DECLARED),
+    else the text (EXPLICIT). One exception: a declared "Débutant accepté" (0 year) is the
+    field's default on many forms, so a seniority keyword asking for more ("Senior" in the
+    title) is believed over it.
+    """
+    stated = requirement.min_years
+    declared_beginner = requirement.declared and stated == 0
+    if stated is not None and not (declared_beginner and seniority and seniority[0] > 0):
+        basis = ExperienceBasis.DECLARED if requirement.declared else ExperienceBasis.EXPLICIT
+        return stated, basis, requirement.sentence
+    if seniority is not None:  # keyword fallback (may be 0 = no restriction)
+        return float(seniority[0]), ExperienceBasis.SENIORITY, seniority[1]
     if requirement.status is ExperienceStatus.ELIGIBLE:  # a maximum only ("up to 2 years")
-        return ExperienceBasis.EXPLICIT, requirement.sentence
+        return None, ExperienceBasis.EXPLICIT, requirement.sentence
     if requirement.status is ExperienceStatus.UNKNOWN:
-        return ExperienceBasis.UNKNOWN, requirement.sentence
-    return ExperienceBasis.NOT_MENTIONED, None
+        return None, ExperienceBasis.UNKNOWN, requirement.sentence
+    return None, ExperienceBasis.NOT_MENTIONED, None
 
 
 FRANCE_TRAVAIL = "france_travail"  # the one source whose index is French by construction

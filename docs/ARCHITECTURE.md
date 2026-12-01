@@ -304,6 +304,19 @@ but more boilerplate) or a plugin registry (unneeded with 2 sources).
 > is tested alone, negations do not count, and inclusive wording ("ouvert aux personnes en situation de
 > handicap", Talents Handicap) never rejects.
 
+> **Source fields, ROME gate, salary signal (2026-12-01, ADR 0030).** The adapter maps what the source
+> states in structured fields to three neutral `Job` fields: `declared_experience` (France Travail's
+> `experienceLibelle` / `experienceExige` / `experienceCommentaire` as one line), `occupation_code` (the ROME
+> code) and `salary_min` (yearly, euros). `experience.parser.parse_offer(description, declared)` reads the
+> declared line first ("8 An(s)", "6 Mois", "Expérience exigée de 3 An(s)"): a declared number wins over the
+> text, "Débutant accepté" only stands when neither the text nor a seniority keyword asks for more, a declared
+> field without a number is `UNKNOWN`. The gate rejects with `ROME` an offer whose code starts with none of
+> `eligibility.rome_codes` (no code: never rejected), and with `TITLE` a title on `title_relevance.blocklist`
+> (health trades), core term or not. With no required years anywhere and `salary_min >=
+> experience.senior_salary_min`, the scorer applies `senior_salary_penalty` ("probably senior"): a visible
+> penalty, never a rejection. `job-match reprocess` reads the three fields back from the stored raw payloads
+> and leaves the offers I kept or applied to untouched (counted as `protected`).
+
 Two separate modules:
 
 1. **`experience.parser`**: `parse(text) -> ExperienceRequirement`. Pure, and heavily tested.

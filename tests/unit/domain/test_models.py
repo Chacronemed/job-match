@@ -45,6 +45,7 @@ class TestEnums:
             RejectionReason.TITLE,
             RejectionReason.NOT_RELEVANT,
             RejectionReason.RESERVED_RQTH,
+            RejectionReason.ROME,
         }
 
     def test_workplace_type_members(self):

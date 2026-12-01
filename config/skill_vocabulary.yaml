@@ -37,6 +37,7 @@
 - jenkins
 - gitlab
 - github actions
+- azure devops
 - circleci
 - argocd
 - fluxcd

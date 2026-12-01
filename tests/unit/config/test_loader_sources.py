@@ -87,6 +87,70 @@ def test_experience_stretch_years_must_be_a_non_negative_number(tmp_path, value)
         load_settings(_write(tmp_path, f"experience:\n  stretch_years: {value}\n"))
 
 
+def test_senior_salary_signal_is_off_by_default(tmp_path):
+    s = load_settings(_write(tmp_path, "strong_threshold: 70\n"))
+    assert s.experience.senior_salary_min is None
+    assert s.experience.senior_salary_penalty == -10
+
+
+def test_senior_salary_signal_is_parsed(tmp_path):
+    s = load_settings(_write(
+        tmp_path, "experience:\n  senior_salary_min: 52000\n  senior_salary_penalty: -8\n"
+    ))
+    assert s.experience.senior_salary_min == 52000.0
+    assert s.experience.senior_salary_penalty == -8
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "'52000'", "true"])
+def test_senior_salary_min_must_be_a_positive_number(tmp_path, value):
+    with pytest.raises(ConfigError, match="experience.senior_salary_min"):
+        load_settings(_write(tmp_path, f"experience:\n  senior_salary_min: {value}\n"))
+
+
+@pytest.mark.parametrize("value", ["5", "'-10'", "true", "-2.5"])
+def test_senior_salary_penalty_must_be_a_non_positive_integer(tmp_path, value):
+    with pytest.raises(ConfigError, match="experience.senior_salary_penalty"):
+        load_settings(_write(tmp_path, f"experience:\n  senior_salary_penalty: {value}\n"))
+
+
+def test_rome_codes_default_to_no_gate_and_are_upper_cased(tmp_path):
+    assert load_settings(_write(tmp_path, "strong_threshold: 70\n")).eligibility.rome_codes == []
+    s = load_settings(_write(tmp_path, "eligibility:\n  rome_codes: [m18, ' I1401 ']\n"))
+    assert s.eligibility.rome_codes == ["M18", "I1401"]
+
+
+def test_rome_codes_must_be_a_list_of_strings(tmp_path):
+    with pytest.raises(ConfigError, match="eligibility.rome_codes"):
+        load_settings(_write(tmp_path, "eligibility:\n  rome_codes: M18\n"))
+
+
+def test_compound_tools_and_blocklist_are_parsed(tmp_path):
+    s = load_settings(_write(
+        tmp_path,
+        "compound_tools: ['Azure  DevOps', github actions]\n"
+        "title_relevance:\n  blocklist: [médecin]\n",
+    ))
+    assert s.compound_tools == ["azure devops", "github actions"]
+    assert s.title_relevance.blocklist == ["médecin"]
+    assert load_settings(_write(tmp_path, "strong_threshold: 70\n")).compound_tools == []
+
+
+def test_compound_tools_must_be_a_list_of_strings(tmp_path):
+    with pytest.raises(ConfigError, match="compound_tools"):
+        load_settings(_write(tmp_path, "compound_tools: azure devops\n"))
+
+
+def test_committed_settings_carry_the_three_fixes():
+    s = load_settings(Path("config/settings.yaml"))
+    assert s.experience.senior_salary_min == 52000
+    assert s.experience.senior_salary_penalty == -10
+    assert s.eligibility.rome_codes == ["M18"]
+    assert {"azure devops", "github actions", "gitlab ci"} <= set(s.compound_tools)
+    assert {"médecin", "gynécologue", "pharmacien", "aide-soignant"} <= set(
+        s.title_relevance.blocklist
+    )
+
+
 def test_committed_settings_stretch_one_year():
     s = load_settings(Path("config/settings.yaml"))
     assert s.experience.stretch_years == 1

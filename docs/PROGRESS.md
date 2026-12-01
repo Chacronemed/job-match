@@ -3,8 +3,65 @@
 > Updated by Claude at the end of every session. Read this first when resuming.
 
 ## Current milestone
-**Stuck documents, ATS false closures, « À postuler » sort** (branch `fix/docs-ats-sort` from
-`main` 7874bc4, 2026-12-01; uncommitted, nothing deployed).
+**FT experience ignored, off-trade offers, « Azure DevOps » false match** (branch
+`claude/pensive-curie-krms6t` from `main` 1ba15b6, 2026-12-01, cloud session; ADR 0030;
+nothing replayed on prod data: the data repo was not readable from the session).
+1. **Bug 1, France Travail experience.** Cause: `to_job` dropped `experienceLibelle` /
+   `experienceExige` / `experienceCommentaire`; the parser only saw the description. Fix:
+   three neutral `Job` fields filled by the adapter from structured data (migration 0014):
+   `declared_experience`, `occupation_code` (ROME), `salary_min` (yearly, euros).
+   `experience.parser.parse_offer(description, declared)` reads the declared line first
+   ("8 An(s)", "6 Mois" = 0.5, "Expérience exigée de 3 An(s)", "Débutant accepté" = 0): a
+   declared number wins over the text; "Débutant accepté" (the form's default) only stands
+   when neither the text nor a seniority keyword asks for more; a declared field without a
+   number is UNKNOWN. Basis `declared` (« champ expérience de l’annonce ») on the badge and in
+   « Pourquoi ».
+2. **Salary signal:** no required years anywhere and `salary_min >=
+   experience.senior_salary_min` (52 000) -> `senior_salary_penalty` (-10), explanation line
+   `Probably senior: minimum salary N EUR (-10)`, « probablement senior » on the badge, in
+   the gate line and in the score ledger. Never a rejection.
+3. **Bug 2, off-trade offers.** Cause (from the code, not measured): `motsCles` is full-text,
+   the relevance gate passes on one skill word in the description or a target keyword in the
+   title, and the title veto only knows the trades it lists (a core term such as
+   « plateforme » even protects the title). Fix: `eligibility.rome_codes: [M18]`, a hard gate
+   on the offer's ROME code, reason `ROME` (no code: never rejected), counted in
+   `rejected_by_reason` and per code in `rejected_by_occupation` (CLI summary, job summary,
+   Exécutions « hors métier (code ROME) »); `title_relevance.blocklist` (médecin, infirmi,
+   gynécologue, pharmacien, aide-soignant…), reason `TITLE`, before the core terms.
+4. **Bug 3, whole tool names.** `compound_tools` (settings.yaml: azure devops, azure
+   pipelines / repos / boards, github actions, gitlab ci, gitlab runner, bitbucket pipelines):
+   inside one, its words never match as skills (scorer, relevance gate, vocabulary); a real
+   « DevOps » elsewhere still does; a skill or alias spelled like the tool still matches
+   (`gitlab ci` stays an alias of gitlab; `azure devops` added to the vocabulary). Titles are
+   not masked.
+5. **Replay:** `job-match reprocess` reads the three fields back from the newest raw payload
+   of each stored offer, applies the rules, and never writes an offer I kept or applied to
+   (`TRACKED_STATUSES`: counted `protected`, listed by `--report`, local only, with the ROME
+   rejections per search keyword). The daily collection protects the same offers. Summary:
+   `newly_rejected` (per reason), `newly_admitted`, `backfilled`, `rejected_by_occupation`.
+6. Tests (made-up data only, `tests/fixtures/ft_structured_offers.json`):
+   `test_france_travail_facts.py`, `test_declared.py`, `test_occupation.py`,
+   `test_compound_tools.py`, `test_compound_and_salary.py`, `test_jobs_source_facts.py`,
+   dashboard `test_experience_badge.py`, browser `test_experience_pills.py`, loader / CLI /
+   ops / Node additions. ruff clean; fast suite **1 967 passed, 3 skipped**; browser + worker
+   **101 passed** (Playwright 1.63 with the container's Chromium).
+**Next step (manual):** merge, then Daily run by hand with `reprocess_since` = today minus
+45 days (scope `jobs`): the log prints how many offers leave (`newly rejected`, per reason),
+come back, are protected, and the ROME rejections per code. Locally, on the restored
+snapshot: `job-match reprocess --since DATE --dry-run --report --limit 0` first, to read the
+protected offers and which keyword brings the off-trade ones.
+**Open decisions:** `rome_codes` is `[M18]` only: IT offers filed elsewhere (I1401,
+maintenance informatique) are rejected, add the prefix if the per-code count shows them; a
+declared « 2 An(s) » wins over a text asking for more (`newly admitted` counts them): keep,
+or take the larger of the two; « Expérience souhaitée de N An(s) » is read like « exigée »;
+the title of « Développeur .NET / Azure DevOps » still reads « devops » and « azure » as
+core terms (titles are not masked).
+**Known:** a protected offer keeps its old badge (its row is not touched); offers whose raw
+payload was pruned (older than 60 days) keep their text-only verdict; the salary signal only
+exists for France Travail.
+
+Before it: **Stuck documents, ATS false closures, « À postuler » sort** (branch `fix/docs-ats-sort` from
+`main` 7874bc4, 2026-12-01; merged, PR #29).
 1. **Documents « En cours… » for days.** Cause (D1 `document_runs`): since 2026-11-25 12:20 the
    Anthropic API answers **401** (key refused) on every pass: 877 runs `stopped http=401`, the
    row put back to `pending` each time, 27 rows « En cours » (the AI rerank is stopped too,

@@ -66,6 +66,16 @@ def jobs_markdown(summary: RunSummary, elapsed_s: float) -> str:
     for reason, n in sorted(summary.rejected_by_reason.items()):
         lines.append(f"| {reason} | {n} |")
     lines.append(f"| **total rejected jobs** | **{summary.rejected_jobs}** |")
+    if summary.rejected_by_occupation:
+        ranked = sorted(summary.rejected_by_occupation.items(), key=lambda kv: (-kv[1], kv[0]))
+        codes = " · ".join(f"{code} {n}" for code, n in ranked[:15])
+        more = f" · +{len(ranked) - 15} codes" if len(ranked) > 15 else ""
+        lines.append(f"\nROME hors famille, par code : {codes}{more}")
+    if summary.protected:
+        lines.append(
+            f"\n{summary.protected} offre(s) gardée(s) ou candidatée(s) que les règles "
+            "rejetteraient : laissée(s) telle(s) quelle(s)"
+        )
     scored = summary.eligible + summary.stretch
     lines += [
         "",

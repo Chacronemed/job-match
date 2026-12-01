@@ -51,6 +51,24 @@ _CONTRACT_MAP: dict[str, ContractType] = {
 
 _CONTENT_RANGE_RE = re.compile(r"offres\s+\d+-\d+/(\d+)", re.IGNORECASE)
 
+# `experienceExige`, when `experienceLibelle` is empty: D = débutant accepté, E = expérience
+# exigée, S = expérience souhaitée.
+_EXPERIENCE_CODES: dict[str, str] = {
+    "D": "Débutant accepté",
+    "E": "Expérience exigée",
+    "S": "Expérience souhaitée",
+}
+# `salaire.libelle`: "Annuel de 45000.0 Euros à 55000.0 Euros sur 12.0 mois", "Mensuel de
+# 3200.00 Euros sur 13 mois". The first amount is the minimum.
+_SALARY_RE = re.compile(
+    r"^\s*(annuel|mensuel)\s+de\s+(\d+(?:[.,]\d+)?)\s*euros?"
+    r"(?:\s+à\s+\d+(?:[.,]\d+)?\s*euros?)?(?:\s+sur\s+(\d+(?:[.,]\d+)?)\s*mois)?",
+    re.IGNORECASE,
+)
+# A yearly amount outside this range is a typing mistake at the recruiter's (45 for 45 k€,
+# a yearly figure filed as monthly): unreadable, so no salary rather than a wrong one.
+_SALARY_PLAUSIBLE = (10_000.0, 300_000.0)
+
 
 class FranceTravailSource:
     name = "france_travail"
@@ -276,7 +294,58 @@ class FranceTravailSource:
             published_at=_parse_dt(raw.get("dateCreation")),
             collected_at=datetime.now(UTC),
             search_query=raw.get(QUERY_KEY),
+            **source_facts(raw),
         )
+
+
+def source_facts(raw: RawItem) -> dict[str, str | float | None]:
+    """The offer's structured fields as the neutral `Job` fields of the same names.
+
+    Kept apart from `to_job` so `job-match reprocess` can read them back from a stored raw
+    payload (offers collected before these fields existed). Nothing is derived from the
+    description here.
+    """
+    if not isinstance(raw, dict):
+        return {"declared_experience": None, "occupation_code": None, "salary_min": None}
+    return {
+        "declared_experience": _declared_experience(raw),
+        "occupation_code": _text(raw.get("romeCode")).upper() or None,
+        "salary_min": _salary_min(raw.get("salaire")),
+    }
+
+
+def _text(value: object) -> str:
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def _declared_experience(raw: RawItem) -> str | None:
+    """`experienceLibelle` ("8 An(s)", "Débutant accepté", "Expérience exigée de 3 An(s)"),
+    else the wording of the `experienceExige` code, then `experienceCommentaire` (free text:
+    "sur un poste similaire", sometimes the years themselves) after a dash."""
+    label = _text(raw.get("experienceLibelle")) or _EXPERIENCE_CODES.get(
+        _text(raw.get("experienceExige")).upper(), ""
+    )
+    comment = _text(raw.get("experienceCommentaire"))
+    if comment and comment.lower() not in label.lower():
+        label = f"{label} - {comment}" if label else comment
+    return label or None
+
+
+def _salary_min(salaire: object) -> float | None:
+    """The minimum gross salary per year in euros, from `salaire.libelle`. A monthly amount
+    is multiplied by its number of months (12 when not stated). An hourly rate, a free-text
+    comment or an implausible amount is None: never estimated."""
+    if not isinstance(salaire, dict):
+        return None
+    m = _SALARY_RE.match(_text(salaire.get("libelle")))
+    if not m:
+        return None
+    amount = float(m.group(2).replace(",", "."))
+    if m.group(1).lower() == "mensuel":
+        months = float(m.group(3).replace(",", ".")) if m.group(3) else 12.0
+        amount *= months if 12.0 <= months <= 16.0 else 12.0
+    low, high = _SALARY_PLAUSIBLE
+    return amount if low <= amount <= high else None
 
 
 def _build_params(

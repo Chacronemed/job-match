@@ -70,6 +70,70 @@ _EXCLUDES_APPRENTICESHIP_RE = re.compile(
 )
 
 
+# A source's own experience field (`Job.declared_experience`). France Travail words it
+# "8 An(s)", "6 Mois", "Expérience exigée de 3 An(s)", "Débutant accepté", sometimes followed
+# by a free comment.
+_DECLARED_YEARS_RE = re.compile(
+    r"(\d{1,2})\s*an(?:n[ée]e)?(?:\(s\)|s)?(?!\w)", re.IGNORECASE
+)
+_DECLARED_MONTHS_RE = re.compile(r"(\d{1,3})\s*mois\b", re.IGNORECASE)
+_DECLARED_BEGINNER_RE = re.compile(
+    r"\bd[eé]butante?s?(?:\(e\))?\s+accept[eé]", re.IGNORECASE
+)
+
+
+def parse_declared(declared: str | None) -> ExperienceRequirement | None:
+    """What a source's structured experience field asks for, None when it is empty.
+
+    Years ("8 An(s)") or months ("6 Mois" = 0.5 year) give the minimum; "Débutant accepté"
+    is a minimum of 0; anything else ("Expérience exigée", no number) is UNKNOWN: the field
+    says experience matters and gives no number, and none is invented.
+    """
+    line = " ".join((declared or "").split())
+    if not line:
+        return None
+    years: float | None = None
+    if m := _DECLARED_YEARS_RE.search(line):
+        years = float(m.group(1))
+    elif m := _DECLARED_MONTHS_RE.search(line):
+        years = round(int(m.group(1)) / 12, 2)
+    elif (worded := _parse(line)).min_years is not None:  # "deux ans minimum" in a comment
+        years = worded.min_years
+    elif _DECLARED_BEGINNER_RE.search(line):
+        years = 0.0
+    sentence = line if len(line) <= SENTENCE_MAX else line[: SENTENCE_MAX - 1] + "…"
+    if years is None:
+        return ExperienceRequirement(
+            status=ExperienceStatus.UNKNOWN, evidence=sentence, sentence=sentence, declared=True
+        )
+    return ExperienceRequirement(
+        status=ExperienceStatus.ELIGIBLE, min_years=years, evidence=sentence,
+        sentence=sentence, declared=True,
+    )
+
+
+def parse_offer(description: str, declared: str | None = None) -> ExperienceRequirement:
+    """The offer's requirement: the source's own experience field first, then the text.
+
+    A declared number of years or months wins over whatever the description says. "Débutant
+    accepté" is the field's default on many forms, so it only stands when the description
+    gives no number of its own ("Débutant accepté" above "5 ans minimum" is 5 years). A
+    declared field with no number leaves the text's reading, or UNKNOWN when the text says
+    nothing either.
+    """
+    from_text = parse(description)
+    stated = parse_declared(declared)
+    if stated is None:
+        return from_text
+    if stated.min_years is None:
+        if from_text.status is ExperienceStatus.NOT_MENTIONED:
+            return replace(stated, excludes_apprenticeship=from_text.excludes_apprenticeship)
+        return from_text
+    if stated.min_years > 0 or from_text.min_years is None:
+        return replace(stated, excludes_apprenticeship=from_text.excludes_apprenticeship)
+    return from_text
+
+
 def parse(text: str) -> ExperienceRequirement:
     req = _parse(text)
     if text and _EXCLUDES_APPRENTICESHIP_RE.search(text):
@@ -187,6 +251,27 @@ def infer_seniority(
         if m and (best is None or min_years > best[0]):
             best = (min_years, snippet(text, m.start(), m.end(), SENTENCE_MAX))
     return best
+
+
+def probably_senior(
+    requirement: ExperienceRequirement | None,
+    title: str,
+    description: str,
+    salary_min: float | None,
+    seniority_map: dict[str, int],
+    threshold: float | None,
+) -> bool:
+    """The salary signal: no required years anywhere (declared field, text, seniority
+    keyword; a declared "Débutant accepté" alone counts as none) and a minimum salary at or
+    above `threshold`. A hint the scorer turns into a
+    visible penalty, never a rejection: a salary is not a number of years."""
+    if not threshold or salary_min is None or salary_min < threshold:
+        return False
+    if requirement is not None and requirement.min_years is not None:
+        # A declared "Débutant accepté" is the form's default, not a number of years found.
+        if not (requirement.declared and requirement.min_years == 0):
+            return False
+    return infer_seniority(title, description, seniority_map) is None
 
 
 def _to_num(s: str) -> float | None:

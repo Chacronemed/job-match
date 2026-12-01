@@ -68,6 +68,10 @@ def main() -> None:
                        help="Show at most N top strong titles (0 for none; default 10)")
     rep_p.add_argument("--dry-run", action="store_true",
                        help="Report what would change without writing to the database")
+    rep_p.add_argument("--report", action="store_true",
+                       help="Local use: also list the kept/applied offers the rules would "
+                            "reject (left untouched) and the ROME rejections per search "
+                            "keyword. Names offers and keywords: never in a public log")
 
     digest_p = sub.add_parser("digest", help="Send email digest of unnotified jobs")
     digest_p.add_argument(
@@ -532,11 +536,28 @@ def _cmd_reprocess(args: argparse.Namespace) -> None:
         )
         top = JobRepository(db.conn).list_eligible(min_score=settings.strong_threshold)
 
-    _print_reprocess_summary(summary, top, limit=args.limit, dry_run=args.dry_run)
+    _print_reprocess_summary(
+        summary, top, limit=args.limit, dry_run=args.dry_run, report=args.report
+    )
+
+
+def _print_gate_extras(summary: RunSummary) -> None:
+    """ROME rejections per occupation code and the protected count, for both summaries.
+    Codes are a public classification and counts are aggregates: fine in a public log."""
+    if summary.rejected_by_occupation:
+        ranked = sorted(summary.rejected_by_occupation.items(), key=lambda kv: (-kv[1], kv[0]))
+        shown = ", ".join(f"{code} {n}" for code, n in ranked[:15])
+        more = f", +{len(ranked) - 15} more codes" if len(ranked) > 15 else ""
+        print(f"  ROME rejections per code: {shown}{more}")
+    if summary.protected:
+        print(
+            f"  protected:  {summary.protected}  (kept or applied offers the rules would"
+            " reject: left as stored)"
+        )
 
 
 def _print_reprocess_summary(
-    summary: RunSummary, top: list, *, limit: int | None, dry_run: bool
+    summary: RunSummary, top: list, *, limit: int | None, dry_run: bool, report: bool = False
 ) -> None:
     """Aggregate counts, then the N best scores.
 
@@ -551,6 +572,28 @@ def _print_reprocess_summary(
         print("  reason breakdown (may sum > jobs; a job can fail multiple gates):")
         for reason, count in sorted(summary.rejected_by_reason.items()):
             print(f"    {reason}: {count}")
+    print(
+        f"  newly rejected: {summary.newly_rejected}  (were eligible or stretch: they leave"
+        " the Tri and the lists)"
+    )
+    for reason, count in sorted(summary.newly_rejected_by_reason.items()):
+        print(f"    {reason}: {count}")
+    print(f"  newly admitted: {summary.newly_admitted}  (were rejected, eligible or stretch now)")
+    print(f"  source fields read back from raw payloads: {summary.backfilled}")
+    _print_gate_extras(summary)
+    if report:
+        if summary.rome_by_query:
+            print("  ROME rejections per search keyword:")
+            ranked = sorted(summary.rome_by_query.items(), key=lambda kv: (-kv[1], kv[0]))
+            for query, count in ranked:
+                print(f"    {query}: {count}")
+        if summary.protected_jobs:
+            print("  kept or applied offers the rules would reject (untouched):")
+            for item in summary.protected_jobs:
+                print(
+                    f"    {item['key']}  {item['title']}  —  {item['company']}"
+                    f"  [{', '.join(item['reasons'])}]"
+                )
     print(f"  eligible:   {summary.eligible}")
     print(f"  strong:     {summary.strong}")
     print(f"  stretch:    {summary.stretch}  (experience within stretch_years; never strong)")
@@ -1206,6 +1249,7 @@ def _print_summary(summary: RunSummary, *, dry_run: bool = False) -> None:
         print("  reason breakdown (may sum > jobs; a job can fail multiple gates):")
         for reason, count in sorted(summary.rejected_by_reason.items()):
             print(f"    {reason}: {count}")
+    _print_gate_extras(summary)
     print(f"  duplicates: {summary.duplicates}")
     print(f"  eligible:   {summary.eligible}")
     print(f"  strong:     {summary.strong}")

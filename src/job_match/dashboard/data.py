@@ -32,7 +32,7 @@ from job_match.normalization.text import normalize_text
 from job_match.normalization.title import normalize_title
 from job_match.persistence.db import Database
 from job_match.persistence.repositories import JobRepository, LeadRepository, RunRepository
-from job_match.tracking.constants import job_key
+from job_match.tracking.constants import TRACKED_STATUSES, job_key
 
 RUN_PIPELINES: tuple[str, ...] = ("jobs", "jobs_reprocess")
 RUN_LIMIT = 30
@@ -71,8 +71,6 @@ _TAG_RE = re.compile(r"<[^>]*>")
 # Tags that end a line in the source's markup; <li> starts a list item.
 _BREAK_RE = re.compile(r"<\s*(br|/p|/div|/h[1-6]|/tr|/ul|/ol)\b[^>]*>", re.I)
 _ITEM_RE = re.compile(r"<\s*li\b[^>]*>", re.I)
-# Statuses a job keeps its place in the Candidatures board for, closed offer or not.
-TRACKED_STATUSES: tuple[str, ...] = ("to_apply", "applied", "interview", "rejected")
 
 
 def safe_url(url: str | None) -> str | None:
@@ -166,6 +164,9 @@ def why_entry(job: Job) -> dict:
             "excludes_apprenticeship": bool(
                 detail.get("excludes_apprenticeship", exp.excludes_apprenticeship if exp else False)
             ),
+            # The salary signal: no required years found, a high minimum salary (a penalty).
+            "probably_senior": bool(detail.get("probably_senior")),
+            "salary_min": detail.get("salary_min"),
         },
     }
 
@@ -234,6 +235,7 @@ def job_entry(job: Job, strong_threshold: int, now: datetime) -> dict:
         "score": job.score,
         "required_years": required_years(job),
         "experience_status": job.experience.status.value if job.experience else None,
+        "probably_senior": bool(bd and bd.experience_detail.get("probably_senior")),
         "collected_at": _iso(job.collected_at),
         "published_at": _iso(job.published_at),
         "posted_at": posted.isoformat(),

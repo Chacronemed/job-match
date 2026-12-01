@@ -9,8 +9,10 @@
     [/^Matched preferred: (.+) \((\+?-?\d+)\)$/, "up"],
     [/^Matched negative: (.+) \((-?\d+)\)$/, "down"],
     [/^Title keyword match: (.+) \((\+?\d+)\)$/, "title"],
-    [/^Title relevance: (core|near|other) \(([+-]?\d+)\)$/, "family"]
+    [/^Title relevance: (core|near|other) \(([+-]?\d+)\)$/, "family"],
+    [/^Probably senior: minimum salary (\d+) EUR \((-?\d+)\)$/, "senior"]
   ];
+  var EUROS = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
   /* M24: what the title says the job is (scoring/title.py). */
   var FAMILY = { core: "titre : métier visé", near: "titre : métier proche", other: "titre : hors des métiers visés" };
   var PROFILE = /^Profile section: (.+) \(x[\d.]+\)$/;
@@ -32,6 +34,11 @@
         var kind = LINE[i][1], value = Number(m[2]);
         if (kind === "family") {
           if (value) lines.push({ kind: value > 0 ? "up" : "down", label: FAMILY[m[1]], value: value });
+          return;
+        }
+        /* The salary signal (experience/parser.py): no required years, a high minimum salary. */
+        if (kind === "senior") {
+          if (value) lines.push({ kind: "down", label: "probablement senior\u00a0: salaire minimum " + EUROS.format(Number(m[1])) + "\u00a0€", value: value });
           return;
         }
         lines.push({

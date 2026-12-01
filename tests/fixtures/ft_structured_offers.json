@@ -1,0 +1,91 @@
+{
+  "_comment": "Made-up France Travail offers (no production data): the structured fields the adapter reads besides the text.",
+  "resultats": [
+    {
+      "id": "TST8ANS",
+      "intitule": "DevSecOps / Application Security Engineer",
+      "description": "Vous sécurisez nos pipelines CI/CD et nos clusters Kubernetes. Terraform, Docker.",
+      "dateCreation": "2026-11-28T08:00:00.000+01:00",
+      "lieuTravail": {
+        "libelle": "75 - Paris"
+      },
+      "entreprise": {
+        "nom": "Exemple Sécurité SAS"
+      },
+      "typeContrat": "CDI",
+      "romeCode": "M1805",
+      "experienceExige": "E",
+      "experienceLibelle": "8 An(s)",
+      "origineOffre": {
+        "urlOrigine": "https://example.test/offres/TST8ANS"
+      }
+    },
+    {
+      "id": "TSTMEDECIN",
+      "intitule": "Médecin généraliste H/F",
+      "description": "Au sein d'une plateforme de santé, vous assurez les consultations. Astreintes, supervision des internes, outil Docker de téléconsultation.",
+      "dateCreation": "2026-11-28T09:00:00.000+01:00",
+      "lieuTravail": {
+        "libelle": "69 - Lyon"
+      },
+      "entreprise": {
+        "nom": "Centre de santé Exemple"
+      },
+      "typeContrat": "CDI",
+      "romeCode": "J1102",
+      "experienceExige": "D",
+      "experienceLibelle": "Débutant accepté",
+      "salaire": {
+        "libelle": "Mensuel de 6000.0 Euros à 7000.0 Euros sur 12.0 mois"
+      },
+      "origineOffre": {
+        "urlOrigine": "https://example.test/offres/TSTMEDECIN"
+      }
+    },
+    {
+      "id": "TSTSALAIRE",
+      "intitule": "Ingénieur Cloud H/F",
+      "description": "Vous faites évoluer notre plateforme Kubernetes avec Terraform.",
+      "dateCreation": "2026-11-28T10:00:00.000+01:00",
+      "lieuTravail": {
+        "libelle": "31 - Toulouse"
+      },
+      "entreprise": {
+        "nom": "Exemple Cloud"
+      },
+      "typeContrat": "CDI",
+      "romeCode": "M1810",
+      "experienceExige": "D",
+      "experienceLibelle": "Débutant accepté",
+      "salaire": {
+        "libelle": "Annuel de 58000.0 Euros à 65000.0 Euros sur 12.0 mois"
+      },
+      "origineOffre": {
+        "urlOrigine": "https://example.test/offres/TSTSALAIRE"
+      }
+    },
+    {
+      "id": "TST6MOIS",
+      "intitule": "Administrateur systèmes Linux H/F",
+      "description": "Exploitation de serveurs Linux, Ansible, Docker.",
+      "dateCreation": "2026-11-28T11:00:00.000+01:00",
+      "lieuTravail": {
+        "libelle": "44 - Nantes"
+      },
+      "entreprise": {
+        "nom": "Exemple Infogérance"
+      },
+      "typeContrat": "CDI",
+      "romeCode": "M1801",
+      "experienceExige": "E",
+      "experienceLibelle": "6 Mois",
+      "experienceCommentaire": "sur un poste similaire",
+      "salaire": {
+        "libelle": "Mensuel de 2400.0 Euros sur 13.0 mois"
+      },
+      "origineOffre": {
+        "urlOrigine": "https://example.test/offres/TST6MOIS"
+      }
+    }
+  ]
+}
