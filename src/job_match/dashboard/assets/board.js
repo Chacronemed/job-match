@@ -678,6 +678,13 @@
   }
   byId("apps-company").addEventListener("change", narrowChanged);
   byId("apps-period").addEventListener("change", narrowChanged);
+  /* « Trier » (À postuler only): remembered in this browser, not in the hash. */
+  byId("apps-sort").addEventListener("change", function () {
+    V.appsSort = T.appsSortOf(byId("apps-sort").value);
+    try { localStorage.setItem("jm.appsSort", V.appsSort); } catch (e) { /* private mode */ }
+    renderApps();
+  });
+  function companyOf(k) { var j = postingByKey[k]; return j && j.company ? j.company : ""; }
   byId("apps-narrow-reset").addEventListener("click", function () {
     V.appsCompany = "";
     V.appsPeriod = "";
@@ -733,7 +740,11 @@
     V.appsFilter = T.appsFilterOf(V.appsFilter);
     var narrowed = renderNarrow(keys, today);
     renderFilter(narrowed);
-    var shown = T.appsFilterKeys(track.apps, narrowed, V.appsFilter, scoreOf, decisionsIndex());
+    V.appsSort = T.appsSortOf(V.appsSort);
+    var sortField = byId("apps-sort-field");
+    sortField.hidden = V.appsFilter !== "postuler";
+    byId("apps-sort").value = V.appsSort;
+    var shown = T.appsFilterKeys(track.apps, narrowed, V.appsFilter, scoreOf, decisionsIndex(), V.appsSort, companyOf);
     due.hidden = dueKeys.length === 0;
     if (dueKeys.length) {
       due.appendChild(el("h2", { class: "kb-due-title", icon: "calendar-clock", text: dueKeys.length + (dueKeys.length > 1 ? " relances en retard" : " relance en retard") }));

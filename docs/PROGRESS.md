@@ -3,7 +3,42 @@
 > Updated by Claude at the end of every session. Read this first when resuming.
 
 ## Current milestone
-**Workday called sparingly** (branch `feat/coverage-big-companies`, fast-forwarded to `main`
+**Stuck documents, ATS false closures, « À postuler » sort** (branch `fix/docs-ats-sort` from
+`main` 7874bc4, 2026-12-01; uncommitted, nothing deployed).
+1. **Documents « En cours… » for days.** Cause (D1 `document_runs`): since 2026-11-25 12:20 the
+   Anthropic API answers **401** (key refused) on every pass: 877 runs `stopped http=401`, the
+   row put back to `pending` each time, 27 rows « En cours » (the AI rerank is stopped too,
+   `ai_runs`). Fix (`worker/src/documents.js`): no path leaves a row pending or running any
+   more. 401/403 → every pending row `failed api_auth` (one call); credit or spend limit (402,
+   or a 4xx with a billing message / `billing_error`) and the month's cap → `failed budget`,
+   badge « Budget IA atteint », never retried alone (6 h pause kept); 429 → `rate_limited`,
+   retried once; another 4xx → that row `api_client`; no master / no key → `no_master` /
+   `not_configured`; an exception on a row → `internal_error`, the pass goes on; `running` >
+   15 min → `failed timeout` (was: back to pending, a loop on a CPU 1102 kill). « Générer les
+   manquants » (`includeFailed`, API and page) also asks again every offer whose latest
+   version failed; the cron never does. The « Échec » tooltip says the reason in words
+   (`T.docErrorText`).
+2. **« Pages carrière (ATS) indisponible — 91 % fermées ».** Cause: with
+   `search_keywords`, SmartRecruiters is listed with `q` (2 of Inetum's 336 French postings,
+   15 of Devoteam's 345) and the listing called itself complete, so every stored offer the
+   search did not return read as CLOSED (41 of 46). The guard withheld everything since
+   11-22: nothing was closed wrongly, nothing to reopen; those offers stayed unverified.
+   Fix (`ats.py`): a keyword search is never complete, an unlisted id gets its detail call
+   (404 / `active: false` = closed). Skipped (frequency) or blocked Workday tenants were
+   already NOT_ASKED; an unreachable board is UNKNOWN (test added).
+3. **« À postuler » order:** « Récemment gardées » (default: reactivation, else « Garder »
+   decision, else last change, to the second), « Score IA », « Entreprise »; select « Trier »
+   on that segment only, remembered in `localStorage` `jm.appsSort` (`T.appsFilterKeys`
+   `sort`, `T.keptAt`). Closes the earlier open decision on ties.
+4. Also: the Worker API tests used fixed November dates against the real clock (red on
+   12-01): now relative. ruff clean; `pytest -q -n auto` 1 887 passed; Node 351 pass.
+**Next step (manual):** put a valid key (`wrangler secret put ANTHROPIC_API_KEY`), deploy; the
+first pass turns the 27 stuck rows into « Échec » (clé refusée) if the key is still wrong,
+then « Générer les manquants » asks them again.
+**Open decision:** Talentsoft is never complete and has no probe: its offers stay unverified
+(UNKNOWN) every run; a probe on the offer page would need an HTML fetch (ADR 0029 says RSS only).
+
+Before it: **Workday called sparingly** (branch `feat/coverage-big-companies`, fast-forwarded to `main`
 after PR #27 was merged; 2026-11-20, cloud session, new PR; git by Claude on this branch only).
 Report: `docs/diagnostics/2026-11-20-workday-calls.md`; ADR 0020, amendment part 2.
 1. **Rule:** Workday's « Security Check » (HTTP 429, HTML) is an anti-robot protection, never

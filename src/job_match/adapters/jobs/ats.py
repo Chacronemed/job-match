@@ -562,7 +562,10 @@ class AtsBoardSource:
             if not page or (total is not None and offset >= total):
                 break
         jobs = jobs[:cap]
-        complete = total is not None and len(jobs) >= total
+        # A keyword search lists what matched `q`, not the board: an offer it leaves out may
+        # well be online (2026-11-30: 41 of 46 open offers read as closed). Never complete,
+        # so an unlisted id gets its own detail call (`_probe`).
+        complete = not self._keywords and total is not None and len(jobs) >= total
         return _Listing(jobs, total, complete)
 
     def _list_talentsoft(self, board: AtsBoard) -> _Listing | None:

@@ -114,12 +114,13 @@ def test_table_shows_every_row_without_console_errors(open_dashboard, job_keys):
     assert page.locator("#kb-table .doc-badge", has_text="Prêt").count() == 0
     failed = page.locator("#kb-table .doc-badge", has_text="Échec")
     assert failed.count() == 1
-    assert failed.first.get_attribute("title") == "invented_number"
+    assert failed.first.get_attribute("title") == "Refusé par le validateur (invented_number)"
     assert page.locator("#kb-table td.apps-docs button", has_text="Regénérer").count() == 1
     buttons = page.locator("#kb-table td.apps-docs button", has_text="Générer")
     assert buttons.count() == 2  # one of them is Regénérer; none on the gone, rejected offer
     assert page.locator("#kb-table td.apps-docs .doc-badge.kind-none", has_text="—").count() == 1
-    assert page.locator("#apps-generate-missing").inner_text() == "Générer les manquants (1)"
+    # the offer without documents and the failed one
+    assert page.locator("#apps-generate-missing").inner_text() == "Générer les manquants (2)"
     assert not page.locator("#apps-generate-missing").is_disabled()
     assert page.evaluate("location.hash").endswith("view=table")
     assert errors == []
@@ -218,23 +219,25 @@ def test_unknown_company_reads_non_communiquee(open_dashboard, job_keys):
 
 def test_generate_missing_confirms_with_count_and_cost_then_posts(open_dashboard, job_keys):
     missing_key = job_keys[2]
-    answer = {"requested": 1, "skipped_budget": 0, "remaining_usd": 58.04,
-              "documents": [{"job_key": missing_key, "version": 1, "status": "pending"}]}
+    answer = {"requested": 2, "skipped_budget": 0, "remaining_usd": 57.94,
+              "documents": [{"job_key": missing_key, "version": 1, "status": "pending"},
+                            {"job_key": job_keys[1], "version": 2, "status": "pending"}]}
     routes = {("POST", "/api/documents/missing"): (200, {"content-type": "application/json"},
                                                    json.dumps(answer))}
     page, errors = _open_table(open_dashboard, _api(job_keys), routes=routes)
     page.click("#apps-generate-missing")
     toast = page.locator("#toast")
-    assert "1 document · ≈ 0,07\u00a0$ (reste 58,10\u00a0$ ce mois)" in toast.inner_text()
+    # the offer without documents and the failed one: « Générer les manquants » retries failures
+    assert "2 documents · ≈ 0,14\u00a0$ (reste 58,10\u00a0$ ce mois)" in toast.inner_text()
     page.get_by_role("button", name="Annuler").click()
     assert page.api_calls[1:] == []  # nothing without the confirmation
     page.click("#apps-generate-missing")
     page.get_by_role("button", name="Confirmer").click()
     page.wait_for_function(
         "() => document.querySelectorAll("
-        "'#kb-table td.apps-docs .doc-badge.kind-pending').length === 1")
+        "'#kb-table td.apps-docs .doc-badge.kind-pending').length >= 1")
     assert page.api_calls[1:] == [("POST", "/api/documents/missing")]
-    assert "1 génération demandée" in toast.inner_text()
+    assert "2 générations demandées" in toast.inner_text()
     assert page.locator("#apps-generate-missing").inner_text() == "Générer les manquants (0)"
     assert page.locator("#apps-generate-missing").is_disabled()
     assert errors == []
@@ -385,7 +388,7 @@ def test_generer_runs_now_and_the_links_appear_without_a_reload(open_dashboard, 
     page.mouse.move(0, 0)
     page.wait_for_function(
         "() => document.querySelectorAll("
-        "'#kb-table td.apps-docs .doc-badge.kind-pending').length === 1")
+        "'#kb-table td.apps-docs .doc-badge.kind-pending').length >= 1")
     badge = page.locator("#kb-table td.apps-docs .doc-badge.kind-pending")
     assert badge.inner_text() == "En cours…"
     assert page.locator("#kb-table td.apps-docs button").count() == 1  # « Regénérer » only

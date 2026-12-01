@@ -30,6 +30,29 @@
   /* The documents' statuses (worker/migrations/0005_documents.sql) and their badge text. */
   var DOC_STATUSES = ["pending", "running", "ready", "failed"];
   var DOC_TEXT = { pending: "En attente", running: "En cours", ready: "Prêt", failed: "Échec" };
+  /* Why a version failed, in words: the tooltip of the « Échec » badge. The Worker's
+     ERROR_CODES (worker/src/documents.js); an unknown code shows as itself. */
+  var DOC_ERROR_TEXT = {
+    budget: "Budget IA atteint : plafond du mois ou crédit Anthropic épuisé. Rien n’est relancé seul.",
+    timeout: "Génération interrompue (plus de 15 min sans réponse).",
+    rate_limited: "Trop de requêtes vers l’IA : relancé une fois au prochain passage.",
+    api_auth: "Clé API Anthropic refusée (401/403).",
+    api_client: "Requête refusée par l’API Anthropic.",
+    api_error: "API injoignable ou en erreur.",
+    internal_error: "Erreur interne pendant la génération.",
+    no_master: "CV maître absent du stockage.",
+    not_configured: "Génération non configurée (clé ou stockage manquant).",
+    decision_gone: "L’offre n’est plus gardée.",
+    offer_gone: "Offre fermée ou disparue.",
+    archived: "Candidature archivée.",
+    refused: "Le modèle a refusé de répondre.",
+    invalid_json: "Réponse illisible du modèle."
+  };
+  /* Any other code is a validator refusal: something the master does not say. */
+  function docErrorText(code) {
+    if (!code) return "Motif inconnu";
+    return DOC_ERROR_TEXT[code] || "Refusé par le validateur (" + code + ")";
+  }
   /* Recruiter replies (ADR 0018, worker/migrations/0007_inbox.sql): the kinds Haiku answers
      with, and their text. A sure entretien/refus is applied by the Worker; the rest waits here. */
   var INBOX_KINDS = ["entretien", "refus", "accuse_reception", "relance_recruteur", "autre"];
@@ -208,7 +231,10 @@
      table keeps it short: « Échec » with the code as the tooltip, « — » without a row. */
   function docBadge(doc) {
     if (!doc || DOC_STATUSES.indexOf(doc.status) < 0) return { text: "—", kind: "none", title: "Aucun document" };
-    if (doc.status === "failed") return { text: "Échec", kind: "failed", title: doc.error_code || "" };
+    if (doc.status === "failed") {
+      if (doc.error_code === "budget") return { text: "Budget IA atteint", kind: "failed", title: docErrorText("budget") };
+      return { text: "Échec", kind: "failed", title: docErrorText(doc.error_code) };
+    }
     if (doc.status === "pending" || doc.status === "running") return { text: "En cours…", kind: doc.status, title: docText(doc) };
     return { text: docText(doc), kind: doc.status, title: "" };
   }
@@ -221,8 +247,9 @@
     });
   }
 
-  /* The kept applications without any documents row: what « Générer les manquants » asks for.
-     The Worker applies the same rule (KEEP_STATUSES, no row at all). */
+  /* The kept applications without any documents row, or whose latest version failed (a
+     timeout, the budget, a validator code): what « Générer les manquants » asks for. The
+     Worker applies the same rule (KEEP_STATUSES, `includeFailed`). */
   var KEEP_STATUSES = ["to_apply", "applied", "interview"];
   /* `postings` (key → offer, optional): an expired application gets none (the Worker skips a
      closed offer the same way). `decisions` (key → {label, created_at}) and `today`: an
@@ -230,7 +257,8 @@
   function missingDocuments(apps, documents, postings, decisions, today) {
     return Object.keys(apps || {}).filter(function (k) {
       var p = postings && postings[k];
-      return KEEP_STATUSES.indexOf(statusOf(apps[k])) >= 0 && !(documents && documents[k]) &&
+      var d = documents && documents[k];
+      return KEEP_STATUSES.indexOf(statusOf(apps[k])) >= 0 && (!d || d.status === "failed") &&
         !isExpired(apps[k], p) && !(today && isArchived(apps[k], p, decisions && decisions[k], today));
     }).sort();
   }
@@ -299,17 +327,41 @@
   function appsFilterOf(value) {
     return APPS_FILTERS.indexOf(value) >= 0 ? value : "postuler";
   }
-  /* `keys`: the applications on screen (hidden ones already out). The keys of one filter;
-     « À postuler » by AI score (best first, none last), then the latest kept first. */
-  function appsFilterKeys(apps, keys, filter, scoreOf, decisions) {
+  /* When I kept the offer, to the second: the reactivation, else the « Garder » decision,
+     else the application's last change (an old row without a decision). "" without any. */
+  function keptAt(app, decision) {
+    if (app && typeof app.reactivated_at === "string" && app.reactivated_at) return app.reactivated_at;
+    if (decision && decision.label === "good_fit" && typeof decision.created_at === "string") return decision.created_at;
+    return (app && typeof app.updated_at === "string" && app.updated_at) || "";
+  }
+  /* The « À postuler » orders; « Récemment gardées » is the default, the choice lives in the
+     browser (localStorage `jm.appsSort`). */
+  var APPS_SORTS = ["recent", "score", "company"];
+  var APPS_SORT_TEXT = { recent: "Récemment gardées", score: "Score IA", company: "Entreprise" };
+  function appsSortOf(value) {
+    return APPS_SORTS.indexOf(value) >= 0 ? value : "recent";
+  }
+  /* `keys`: the applications on screen (hidden ones already out). The keys of one filter.
+     « À postuler » in `sort` order: « recent » the latest kept first (an offer I just kept
+     shows on top), « score » the AI score (best first, none last), « company » A to Z; the
+     others break ties, the latest kept first. `companyOf(key)` names the employer. */
+  function appsFilterKeys(apps, keys, filter, scoreOf, decisions, sort, companyOf) {
     var f = appsFilterOf(filter);
     var statuses = APPS_FILTER_STATUSES[f];
     var out = (keys || []).filter(function (k) { return statuses.indexOf(statusOf(apps[k])) >= 0; });
     if (f !== "postuler") return out;
+    var by = appsSortOf(sort);
     function score(k) { var v = scoreOf ? scoreOf(k) : null; return typeof v === "number" ? v : -1; }
-    function kept(k) { return keptDay(apps[k], decisions && decisions[k]) || ""; }
+    function kept(k) { return keptAt(apps[k], decisions && decisions[k]); }
+    function company(k) { return (companyOf && companyOf(k)) || ""; }
+    function byCompany(a, b) {
+      var x = company(a), y = company(b);
+      if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1);  /* no employer name: last */
+      return x.localeCompare(y, "fr", { sensitivity: "base" });
+    }
     return out.sort(function (a, b) {
-      return score(b) - score(a) || kept(b).localeCompare(kept(a)) || (a < b ? -1 : 1);
+      var first = by === "score" ? score(b) - score(a) : by === "company" ? byCompany(a, b) : 0;
+      return first || kept(b).localeCompare(kept(a)) || score(b) - score(a) || (a < b ? -1 : 1);
     });
   }
   function appsFilterCounts(apps, keys) {
@@ -519,6 +571,7 @@
     inboxTargets: inboxTargets,
     docText: docText,
     docBadge: docBadge,
+    docErrorText: docErrorText,
     missingDocuments: missingDocuments,
     isExpired: isExpired,
     ARCHIVE: ARCHIVE,
@@ -532,6 +585,10 @@
     APPS_FILTER_TEXT: APPS_FILTER_TEXT,
     appsFilterOf: appsFilterOf,
     appsFilterKeys: appsFilterKeys,
+    keptAt: keptAt,
+    APPS_SORTS: APPS_SORTS,
+    APPS_SORT_TEXT: APPS_SORT_TEXT,
+    appsSortOf: appsSortOf,
     appsFilterCounts: appsFilterCounts,
     APPS_PERIODS: APPS_PERIODS,
     APPS_PERIOD_TEXT: APPS_PERIOD_TEXT,

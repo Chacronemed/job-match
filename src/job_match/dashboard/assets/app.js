@@ -233,7 +233,7 @@ window.JM = window.JM || {};
 
   /* Shared, reassigned across files: the current view and the hash guard. */
   /* statsPeriod: the Statistiques window, "30", "90" or "tout" (#statistiques?p=90). */
-  var V = JM.v = { tab: "", applyingHash: false, appsView: "kanban", statsPeriod: "30", showArchived: false, appsFilter: "postuler", appsCompany: "", appsPeriod: "" };
+  var V = JM.v = { tab: "", applyingHash: false, appsView: "kanban", statsPeriod: "30", showArchived: false, appsFilter: "postuler", appsCompany: "", appsPeriod: "", appsSort: "recent" };
 
   /* The hash carries the tab and the Offres filters (#offres?q=...&hide=...), whatever the
      tab: switching to Tri and back, or reloading, keeps them. Every value is validated before
@@ -301,6 +301,7 @@ window.JM = window.JM || {};
   /* Candidatures as a Kanban or as a table (ADR 0017 part 4): remembered per browser, and in
      the hash (#candidatures?view=table) so a link opens the same view. */
   try { if (localStorage.getItem("jm.appsView") === "table") V.appsView = "table"; } catch (e) { /* private mode */ }
+  try { V.appsSort = localStorage.getItem("jm.appsSort") || "recent"; } catch (e) { /* private mode */ }
   function setAppsView(v, silent) {
     V.appsView = v === "table" ? "table" : "kanban";
     try { localStorage.setItem("jm.appsView", V.appsView); } catch (e) { /* private mode */ }

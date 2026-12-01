@@ -37,6 +37,10 @@ import worker, { runDocumentsScheduled } from "../src/index.js";
 import { env, fakeAssets, fakeD1, fakeR2, identityProvider, request } from "./helpers.mjs";
 
 const NOW = new Date("2026-11-01T08:10:00Z");
+// The API routes read the real clock: their spend goes on today, last month's on the day before
+// the 1st (fixed dates broke these tests on 2026-12-01).
+const API_DAY = new Date().toISOString().slice(0, 10);
+const API_LAST_MONTH = new Date(Date.parse(API_DAY.slice(0, 8) + "01T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
 const KEY = "france_travail:AAA111";
 
 // A synthetic master, and a contact sheet full of traps the model must never see.
@@ -715,7 +719,7 @@ describe("runDocuments", () => {
     assert.equal(r.counters.ready, 1);
   });
 
-  test("the monthly budget stops the pass and leaves the rows pending", async () => {
+  test("the monthly budget stops the pass and fails the pending rows with « budget »", async () => {
     keep();
     pending();
     db.raw.prepare("INSERT INTO ai_usage VALUES ('2026-11-01', 'anthropic', ?, 10, 20000000, 2000000)").run(DOCUMENTS_MODEL);
@@ -725,12 +729,17 @@ describe("runDocuments", () => {
     const r = await run(docEnv({ AI_DOCUMENTS_MONTHLY_USD: "60" }));
     assert.equal(r.outcome, "budget"); // 20M * 2 + 2M * 10 = 60 $ this month; October does not count
     assert.equal(api.calls.length, 0);
-    assert.equal(row().status, "pending");
-    const ok = await run(docEnv({ AI_DOCUMENTS_MONTHLY_USD: "61" }));
+    assert.deepEqual([row().status, row().error_code], ["failed", "budget"]);
+    // Never retried by the cron: only « Générer les manquants » asks again.
+    assert.equal((await run(docEnv({ AI_DOCUMENTS_MONTHLY_USD: "61" }))).outcome, "idle");
+    const e = docEnv({ AI_DOCUMENTS_MONTHLY_USD: "61" });
+    assert.equal((await requestMissingDocuments(e.DB, e, NOW, { includeFailed: true, budget: 61 })).requested, 1);
+    const ok = await run(e);
     assert.equal(ok.outcome, "ok");
+    assert.deepEqual([row().version, row().status], [2, "ready"]);
   });
 
-  test("a spent credit or a 429 leaves the row pending and pauses the cron for six hours; no Workers AI", async () => {
+  test("a spent credit fails the rows « budget » and pauses the cron for six hours; no Workers AI", async () => {
     keep();
     pending();
     const api = anthropic([{ status: 402, body: { error: { type: "billing_error", message: "credit balance too low" } } }]);
@@ -738,29 +747,78 @@ describe("runDocuments", () => {
     const e = docEnv({ AI: { run: async () => { throw new Error("must not be called"); } } });
     const r = await runDocumentsScheduled(e, { fetch: globalThis.fetch, now: NOW });
     assert.deepEqual([r.outcome, r.http_status], ["credit", 402]);
-    assert.equal(row().status, "pending");
+    assert.deepEqual([row().status, row().error_code], ["failed", "budget"]);
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM ai_usage").get().n, 0, "a 402 is not billed");
     assert.match(logged[0], /^documents credit http=402 /);
     const later = anthropic([good()]);
     idp.hosts["api.anthropic.com"] = later.handler;
+    assert.equal((await run(e)).outcome, "idle", "a budget row is not retried by itself");
+    pending(KEY, 2); // « Générer les manquants »
     const paused = await runDocuments(e, { fetch: globalThis.fetch, now: new Date(NOW.getTime() + 5 * 3600 * 1000) });
     assert.equal(paused.outcome, "credit");
     assert.equal(later.calls.length, 0);
+    assert.deepEqual([row().version, row().error_code], [2, "budget"]);
+    pending(KEY, 3);
     const resumed = await runDocuments(e, { fetch: globalThis.fetch, now: new Date(NOW.getTime() + 7 * 3600 * 1000) });
     assert.equal(resumed.outcome, "ok");
     assert.equal(later.calls.length, 1);
   });
 
-  test("another 4xx stops the pass with its status; a 5xx is retried then the row fails", async () => {
+  test("the spend limit set on the console is the budget too, whatever its status", async () => {
+    for (const [status, body] of [
+      [400, { error: { type: "invalid_request_error", message: "You have reached your specified API usage limits." } }],
+      [429, { error: { type: "rate_limit_error", message: "Your credit balance is too low" } }],
+      [403, { error: { type: "billing_error", message: "x" } }],
+    ]) {
+      db = fakeD1();
+      keep();
+      pending();
+      const api = anthropic([{ status, body }]);
+      idp.hosts["api.anthropic.com"] = api.handler;
+      const r = await run();
+      assert.equal(r.outcome, "credit", String(status));
+      assert.deepEqual([row().status, row().error_code], ["failed", "budget"], String(status));
+    }
+  });
+
+  test("a refused key (2026-11-25) fails every pending row « api_auth » instead of looping", async () => {
     keep();
     pending();
+    keep("france_travail:OTHER");
+    pending("france_travail:OTHER");
+    const offers = { jobs: [OFFER, { ...OFFER, key: "france_travail:OTHER" }], tracked: [] };
     let api = anthropic([{ status: 401, body: { error: { message: "invalid x-api-key secret-detail" } } }]);
     idp.hosts["api.anthropic.com"] = api.handler;
-    let r = await runDocumentsScheduled(docEnv());
+    const e = docEnv({ ASSETS: fakeAssets({ "/data.json": offers }) });
+    let r = await runDocumentsScheduled(e);
     assert.deepEqual([r.outcome, r.http_status], ["stopped", 401]);
-    assert.equal(row().status, "pending");
+    assert.equal(api.calls.length, 1, "one call tells it all");
+    assert.deepEqual([row().status, row().error_code], ["failed", "api_auth"]);
+    assert.deepEqual([row("france_travail:OTHER").status, row("france_travail:OTHER").error_code], ["failed", "api_auth"]);
+    assert.equal((await run(e)).outcome, "idle", "the next pass makes no call");
     assert.ok(!logged.join(" ").includes("secret-detail"));
 
+    // A 429 without a billing message: this row fails, retried once by a later pass.
+    db = fakeD1();
+    keep();
+    pending();
+    api = anthropic([{ status: 429, body: { error: { type: "rate_limit_error", message: "slow down" } } }, good()]);
+    idp.hosts["api.anthropic.com"] = api.handler;
+    r = await run();
+    assert.deepEqual([r.outcome, row().status, row().error_code], ["rate_limited", "failed", "rate_limited"]);
+    r = await run();
+    assert.deepEqual([r.counters.auto_retried, row().status], [1, "ready"]);
+
+    // Another 4xx is this row's alone.
+    db = fakeD1();
+    keep();
+    pending();
+    api = anthropic([{ status: 413, body: {} }]);
+    idp.hosts["api.anthropic.com"] = api.handler;
+    r = await run();
+    assert.deepEqual([r.outcome, row().status, row().error_code], ["ok", "failed", "api_client"]);
+
+    // A 5xx is retried then the row fails.
     db = fakeD1();
     keep();
     pending();
@@ -778,10 +836,14 @@ describe("runDocuments", () => {
     const api = anthropic([]);
     idp.hosts["api.anthropic.com"] = api.handler;
     assert.equal((await run(docEnv({ DOCS: fakeR2({}) }))).outcome, "no_master");
+    assert.deepEqual([row().status, row().error_code], ["failed", "no_master"]);
+    pending(KEY, 2);
     assert.equal((await run(docEnv({ DOCS: undefined }))).outcome, "failed");
+    assert.deepEqual([row().status, row().error_code], ["failed", "not_configured"]);
+    pending(KEY, 3);
     assert.equal((await run(docEnv({ ANTHROPIC_API_KEY: undefined }))).outcome, "failed");
+    assert.deepEqual([row().status, row().error_code], ["failed", "not_configured"]);
     assert.equal(api.calls.length, 0);
-    assert.equal(row().status, "pending");
   });
 
   test("an exception is a failed row without a message; the cron branches on the schedule", async () => {
@@ -844,11 +906,11 @@ describe("API", () => {
   });
 
   test("GET /api/applications carries the month's budget, rounded to the cent", async () => {
-    db.raw.prepare("INSERT INTO ai_usage VALUES ('2026-11-01', 'anthropic', ?, 3, 500000, 150000)").run(DOCUMENTS_MODEL);
-    db.raw.prepare("INSERT INTO ai_usage VALUES ('2026-10-30', 'anthropic', ?, 10, 90000000, 9000000)").run(DOCUMENTS_MODEL);
+    db.raw.prepare("INSERT INTO ai_usage VALUES (?, 'anthropic', ?, 3, 500000, 150000)").run(API_DAY, DOCUMENTS_MODEL);
+    db.raw.prepare("INSERT INTO ai_usage VALUES (?, 'anthropic', ?, 10, 90000000, 9000000)").run(API_LAST_MONTH, DOCUMENTS_MODEL);
     const res = await call("/api/applications");
     const body = await res.json();
-    // 500k * 2 + 150k * 10 = 2.5 $ this month; October does not count
+    // 500k * 2 + 150k * 10 = 2.5 $ this month; last month does not count
     assert.deepEqual(body.documents_budget, { monthly_usd: 60, spent_usd: 2.5, remaining_usd: 57.5, estimate_usd: DEFAULT_ESTIMATE_PER_DOCUMENT_USD });
   });
 
@@ -867,30 +929,31 @@ describe("API", () => {
     assert.equal(body.documents_budget.estimate_usd, 0.05);
   });
 
-  test("POST /api/documents/missing requests a v1 for kept offers without a row, within the budget", async () => {
+  test("POST /api/documents/missing requests a version for kept offers without one or whose latest failed, within the budget", async () => {
     keep("france_travail:A1", "to_apply");
     keep("france_travail:B2", "applied");
     keep("france_travail:C3", "interview");
     keep("france_travail:D4", "rejected"); // not kept: never requested
     keep("france_travail:E5", "to_apply");
     db.raw.prepare("INSERT INTO documents (job_key, version, status, error_code, created_at, updated_at) VALUES (?, 1, 'failed', 'invented_number', ?, ?)")
-      .run("france_travail:E5", NOW.toISOString(), NOW.toISOString()); // failed: has its own « Regénérer »
+      .run("france_travail:E5", NOW.toISOString(), NOW.toISOString()); // failed: asked again, as v2
     // 59.90 $ spent: room for one document at the default 0.08 $
-    db.raw.prepare("INSERT INTO ai_usage VALUES ('2026-11-01', 'anthropic', ?, 10, 29950000, 0)").run(DOCUMENTS_MODEL);
+    db.raw.prepare("INSERT INTO ai_usage VALUES (?, 'anthropic', ?, 10, 29950000, 0)").run(API_DAY, DOCUMENTS_MODEL);
     let res = await call("/api/documents/missing", { method: "POST" });
     assert.equal(res.status, 200);
     let body = await res.json();
-    assert.deepEqual([body.requested, body.skipped_budget, body.remaining_usd], [1, 2, 0.1]);
+    assert.deepEqual([body.requested, body.skipped_budget, body.remaining_usd], [1, 3, 0.1]);
     assert.deepEqual(body.documents, [{ job_key: "france_travail:A1", version: 1, status: "pending" }]);
     db.raw.prepare("DELETE FROM ai_usage").run();
     res = await call("/api/documents/missing", { method: "POST" });
     body = await res.json();
-    assert.deepEqual([body.requested, body.skipped_budget], [2, 0]);
-    assert.deepEqual(body.documents.map((d) => d.job_key).sort(), ["france_travail:B2", "france_travail:C3"]);
+    assert.deepEqual([body.requested, body.skipped_budget], [3, 0]);
+    assert.deepEqual(body.documents.map((d) => d.job_key + " v" + d.version).sort(),
+      ["france_travail:B2 v1", "france_travail:C3 v1", "france_travail:E5 v2"]);
     res = await call("/api/documents/missing", { method: "POST" }); // idempotent
     assert.deepEqual(await res.json(), { requested: 0, skipped_budget: 0, remaining_usd: 60, documents: [] });
-    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM documents WHERE status = 'pending'").get().n, 3);
-    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM documents WHERE job_key = 'france_travail:E5'").get().n, 1);
+    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM documents WHERE status = 'pending'").get().n, 4);
+    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM documents WHERE job_key = 'france_travail:E5'").get().n, 2);
   });
 
   // An env whose data.json lists these offers too (the pass skips an offer it cannot read).
@@ -946,7 +1009,7 @@ describe("API", () => {
 
   test("over budget, /missing requests nothing", async () => {
     keep();
-    db.raw.prepare("INSERT INTO ai_usage VALUES ('2026-11-01', 'anthropic', ?, 10, 30000000, 0)").run(DOCUMENTS_MODEL);
+    db.raw.prepare("INSERT INTO ai_usage VALUES (?, 'anthropic', ?, 10, 30000000, 0)").run(API_DAY, DOCUMENTS_MODEL);
     const body = await (await call("/api/documents/missing", { method: "POST" })).json();
     assert.deepEqual([body.requested, body.skipped_budget, body.remaining_usd], [0, 1, 0]);
     assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM documents").get().n, 0);
@@ -1013,7 +1076,7 @@ describe("content (ADR 0019: the browser renders)", () => {
     assert.equal(row().status, "ready"); // the content stays, nothing is marked
   });
 
-  test("a row left running for more than STUCK_MINUTES goes back to pending and is taken; a fresh one is left", async () => {
+  test("a row left running for more than STUCK_MINUTES fails « timeout »; a fresh one is left", async () => {
     keep();
     pending();
     const fresh = new Date(NOW.getTime() - 5 * 60_000).toISOString();
@@ -1022,10 +1085,32 @@ describe("content (ADR 0019: the browser renders)", () => {
     const api = anthropic([good()]);
     idp.hosts["api.anthropic.com"] = api.handler;
     let r = await run();
-    assert.deepEqual([r.outcome, r.counters.requeued, row().status], ["idle", 0, "running"]);
+    assert.deepEqual([r.outcome, r.counters.expired, row().status], ["idle", 0, "running"]);
     db.raw.prepare("UPDATE documents SET updated_at = ?").run(stale);
     r = await run();
-    assert.deepEqual([r.outcome, r.counters.requeued, r.counters.ready, row().status], ["ok", 1, 1, "ready"]);
+    assert.deepEqual([r.outcome, r.counters.expired, row().status, row().error_code], ["idle", 1, "failed", "timeout"]);
+    assert.equal(api.calls.length, 0, "never taken again by itself: a row that kills the Worker cannot loop");
+  });
+
+  test("an exception on one row fails it « internal_error » and the pass goes on", async () => {
+    keep();
+    pending();
+    keep("france_travail:OTHER");
+    pending("france_travail:OTHER");
+    const offers = { jobs: [OFFER, { ...OFFER, key: "france_travail:OTHER" }], tracked: [] };
+    const api = anthropic([good(), good()]);
+    idp.hosts["api.anthropic.com"] = api.handler;
+    const e = docEnv({ ASSETS: fakeAssets({ "/data.json": offers }) });
+    const put = e.DOCS.put.bind(e.DOCS);
+    let first = true;
+    e.DOCS.put = async (...args) => {
+      if (first) { first = false; throw new Error("R2 down"); }
+      return put(...args);
+    };
+    const r = await run(e);
+    assert.deepEqual([row().status, row().error_code], ["failed", "internal_error"]);
+    assert.equal(row("france_travail:OTHER").status, "ready");
+    assert.deepEqual([r.outcome, r.counters.errors, r.counters.ready], ["ok", 1, 1]);
   });
 
   test("an api_error row is retried once by the cron, never twice; a validator code never is", async () => {

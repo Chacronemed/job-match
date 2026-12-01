@@ -41,11 +41,17 @@ export const DEFAULT_ESTIMATE_PER_DOCUMENT_USD = 0.08;
 export const ESTIMATE_SAMPLE = 20;
 export const DOCUMENTS_CRON = "*/10 * * * *";
 export const CREDIT_BACKOFF_HOURS = 6;
-// A row left `running` this long was cut short (the Worker killed mid-pass): it goes back to
-// pending. A `failed` row whose cause was the network or a timeout (`api_error`) is retried
-// once by itself; the validator's codes never are (that is « Regénérer »).
+// A row left `running` this long was cut short (the Worker killed mid-pass: CPU limit 1102,
+// an exception the pass could not catch): it fails with `timeout`, never back to pending, so a
+// row that kills the Worker every time cannot loop « En cours » forever. A `failed` row whose
+// cause was the network or a 429 (`api_error`, `rate_limited`) is retried once by itself; the
+// validator's codes never are (that is « Regénérer » or « Générer les manquants »).
 export const STUCK_MINUTES = 15;
-export const AUTO_RETRY_CODES = ["api_error"];
+export const AUTO_RETRY_CODES = ["api_error", "rate_limited"];
+// What a pass writes on every pending row it cannot take (2026-11-25: a refused key left 27
+// rows « En cours » for six days, the cron answering 401 every ten minutes). `budget` is the
+// month's cap or the Anthropic credit / spend limit: « Budget IA atteint », never retried alone.
+export const BUDGET_CODE = "budget";
 export const ANTHROPIC_VERSION = "2026-10-21";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MAX_TOKENS = 3600; // 3000 before the answer kit (prompt v6, ADR 0023)
@@ -63,6 +69,8 @@ export const ERROR_CODES = [
   "letter_formula", "too_many_skills", "dev_language", "wrong_tense", "profile_address",
   "availability_missing", "availability_misplaced", "profile_chronology", "conclusion_facts",
   "skills_order", "too_few_bullets", "headline_techs",
+  "timeout", "budget", "rate_limited", "api_auth", "api_client", "internal_error", "no_master",
+  "not_configured",
 ];
 // Sequence connectors only: "X puis Y" says X came first. "après" / "avant" carry their direction
 // in the syntax ("Y, après X" is true with Y the most recent) and are not checked (prompt v5).
@@ -857,6 +865,7 @@ export function parseDocument(text) {
 }
 
 const NO_USAGE = () => ({ tokens_in: 0, tokens_out: 0 });
+const CREDIT_MESSAGE = /credit balance|usage limit|spend(ing)? limit/i;
 const BILLED = new Set(["ok", "invalid", "refused"]);
 
 // One call. outcome: ok (a JSON object, not yet validated) | invalid | refused | credit |
@@ -891,9 +900,14 @@ export async function callDocuments(fetchFn, apiKey, system, messages, schema = 
     tokens_out: u.output_tokens | 0,
   };
   if (res.status === 402) return { doc: null, raw: null, outcome: "credit", usage };
-  if (res.status === 429) return { doc: null, raw: null, outcome: "rate_limited", usage };
   const message = payload && payload.error ? String(payload.error.message || "") : "";
-  if (res.status === 400 && /credit/i.test(message)) return { doc: null, raw: null, outcome: "credit", usage };
+  const type = payload && payload.error ? String(payload.error.type || "") : "";
+  // The credit spent, or the spend limit set on the console ("You have reached your specified
+  // API usage limits"): a 4xx with a billing message, never a quota to wait out.
+  if (res.status >= 400 && res.status < 500 && (type === "billing_error" || CREDIT_MESSAGE.test(message))) {
+    return { doc: null, raw: null, outcome: "credit", usage };
+  }
+  if (res.status === 429) return { doc: null, raw: null, outcome: "rate_limited", usage };
   if (res.status >= 400 && res.status < 500 && res.status !== 408) {
     return { doc: null, raw: null, outcome: "client_error", status: res.status, usage };
   }
@@ -995,12 +1009,23 @@ export async function loadBundle(env, jobKey, version) {
   }
 }
 
-// The rows a cut-short pass left `running` go back to pending; the count of them.
-export async function requeueStuck(db, now) {
+// The rows a cut-short pass left `running` fail with `timeout`; the count of them.
+export async function expireStuck(db, now) {
   const cutoff = new Date(now.getTime() - STUCK_MINUTES * 60_000).toISOString();
   const r = await db.prepare(
-    "UPDATE documents SET status = 'pending', updated_at = ? WHERE status = 'running' AND updated_at < ?",
+    "UPDATE documents SET status = 'failed', error_code = 'timeout', updated_at = ?" +
+      " WHERE status = 'running' AND updated_at < ?",
   ).bind(now.toISOString(), cutoff).run();
+  return r && r.meta ? r.meta.changes | 0 : 0;
+}
+
+// A pass that cannot take its rows (no key, no master, budget, credit, a refused key) fails
+// every pending row it would have taken, with the reason: nothing stays « En cours » behind a
+// stop the next pass would hit again. `keys` limits it to « Générer »'s offer.
+async function failPending(db, keys, code, now) {
+  const where = "status = 'pending'" + (keys ? " AND job_key IN (" + keys.map(() => "?").join(", ") + ")" : "");
+  const r = await db.prepare("UPDATE documents SET status = 'failed', error_code = ?, updated_at = ? WHERE " + where)
+    .bind(code, now.toISOString(), ...(keys || [])).run();
   return r && r.meta ? r.meta.changes | 0 : 0;
 }
 
@@ -1021,12 +1046,12 @@ export async function runDocuments(env, opts = {}) {
   const fetchFn = opts.fetch || globalThis.fetch;
   const now = opts.now || new Date();
   const today = day(now);
-  const counters = { pending: 0, queued: 0, requeued: 0, auto_retried: 0, taken: 0, ready: 0, failed: 0, retried: 0, skipped: 0, errors: 0 };
+  const counters = { pending: 0, queued: 0, expired: 0, auto_retried: 0, taken: 0, ready: 0, failed: 0, retried: 0, skipped: 0, errors: 0 };
   const result = (outcome, status) => ({ outcome, http_status: status === undefined ? null : status, counters });
   const keys = Array.isArray(opts.keys) && opts.keys.length ? opts.keys : null;
   const configured = Boolean(env.DOCS && env.ANTHROPIC_API_KEY);
 
-  counters.requeued = await requeueStuck(env.DB, now);
+  counters.expired = await expireStuck(env.DB, now);
   counters.auto_retried = await retryCutOff(env.DB, now);
 
   if (!keys && configured) {
@@ -1040,9 +1065,14 @@ export async function runDocuments(env, opts = {}) {
   const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM documents WHERE " + where).bind(...(keys || [])).first();
   counters.pending = total ? total.n | 0 : 0;
   if (!pending.results.length) return result("idle");
+  // A stop the next pass would hit again: every pending row fails with its reason.
+  const stop = async (outcome, code, status) => {
+    counters.failed += await failPending(env.DB, keys, code, now);
+    return result(outcome, status);
+  };
   if (!configured) {
     counters.errors = 1;
-    return result("failed");
+    return stop("failed", "not_configured");
   }
   const masterObj = await env.DOCS.get(MASTER_KEY);
   let master = null;
@@ -1051,11 +1081,11 @@ export async function runDocuments(env, opts = {}) {
   } catch {
     master = null;
   }
-  if (!master || typeof master !== "object" || !Array.isArray(master.experiences)) return result("no_master");
+  if (!master || typeof master !== "object" || !Array.isArray(master.experiences)) return stop("no_master", "no_master");
 
   const budget = monthlyBudget(env, opts) * 1_000_000;
-  if ((await spentThisMonth(env.DB, now)) >= budget) return result("budget");
-  if (await recentCreditStop(env.DB, now)) return result("credit");
+  if ((await spentThisMonth(env.DB, now)) >= budget) return stop("budget", BUDGET_CODE);
+  if (await recentCreditStop(env.DB, now)) return stop("credit", BUDGET_CODE);
 
   const offers = offerIndex(await loadAsset(env, "/data.json"));
   const decisions = await latestDecisions(env.DB);
@@ -1063,23 +1093,45 @@ export async function runDocuments(env, opts = {}) {
   let spent = await spentThisMonth(env.DB, now);
 
   for (const row of pending.results) {
-    if (spent >= budget) break;
+    if (spent >= budget) {
+      counters.failed += await failPending(env.DB, keys, BUDGET_CODE, now);
+      break;
+    }
+    let stopped = null;
+    try {
+      stopped = await takeRow(row);
+    } catch {
+      // Whatever broke (R2, D1, a bad offer), the row says so instead of staying « En cours ».
+      counters.errors += 1;
+      try {
+        await setStatus(env.DB, row.id, "failed", { error_code: "internal_error" }, now);
+        counters.failed += 1;
+      } catch {
+        // D1 itself is down: expireStuck fails the row on a later pass.
+      }
+    }
+    if (stopped) return stopped;
+  }
+  return result("ok");
+
+  // One row: null when it is done (ready, failed or skipped), or the pass's result to stop on.
+  async function takeRow(row) {
     const app = await env.DB.prepare("SELECT status, updated_at, reactivated_at FROM applications WHERE job_key = ?").bind(row.job_key).first();
     if (!app || !KEEP_STATUSES.includes(app.status)) {
       await setStatus(env.DB, row.id, "failed", { error_code: "decision_gone" }, now);
       counters.skipped += 1;
-      continue;
+      return null;
     }
     const job = offers.get(row.job_key);
     if (!job || job.closed === true) { // gone from data.json, or the source said it is closed
       await setStatus(env.DB, row.id, "failed", { error_code: "offer_gone" }, now);
       counters.skipped += 1;
-      continue;
+      return null;
     }
     if (archiveState(app, job, decisions.get(row.job_key) || null, today)) { // auto-archived (ADR 0028)
       await setStatus(env.DB, row.id, "failed", { error_code: "archived" }, now);
       counters.skipped += 1;
-      continue;
+      return null;
     }
     counters.taken += 1;
     await setStatus(env.DB, row.id, "running", {}, now);
@@ -1106,15 +1158,29 @@ export async function runDocuments(env, opts = {}) {
         usageSum = { tokens_in: usageSum.tokens_in + r.usage.tokens_in, tokens_out: usageSum.tokens_out + r.usage.tokens_out };
         spent += costMicroUsd(r.usage);
       }
-      if (r.outcome === "credit" || r.outcome === "rate_limited") {
-        await setStatus(env.DB, row.id, "pending", { attempts: attempts - 1 }, now);
+      if (r.outcome === "credit") {
+        // « Budget IA atteint » on this row and every pending one; the cron pauses six hours
+        // (recentCreditStop) and nothing is retried by itself.
+        await setStatus(env.DB, row.id, "failed", { error_code: BUDGET_CODE }, now);
         counters.taken -= 1;
-        return result("credit", r.outcome === "credit" ? 402 : 429);
+        counters.failed += 1;
+        return stop("credit", BUDGET_CODE, 402);
+      }
+      if (r.outcome === "rate_limited") {
+        // A quota: this row fails `rate_limited` (retried once by a later pass), the other
+        // rows wait for the next pass.
+        await setStatus(env.DB, row.id, "failed", { error_code: "rate_limited" }, now);
+        counters.taken -= 1;
+        counters.failed += 1;
+        return result("rate_limited", 429);
       }
       if (r.outcome === "client_error") {
-        await setStatus(env.DB, row.id, "pending", {}, now);
+        await setStatus(env.DB, row.id, "failed", { error_code: r.status === 401 || r.status === 403 ? "api_auth" : "api_client" }, now);
         counters.taken -= 1;
-        return result("stopped", r.status);
+        counters.failed += 1;
+        // A refused key: every row would get the same answer. Another 4xx is this row's.
+        if (r.status === 401 || r.status === 403) return stop("stopped", "api_auth", r.status);
+        return null;
       }
       if (r.outcome === "refused") {
         firstError = "refused";
@@ -1171,8 +1237,8 @@ export async function runDocuments(env, opts = {}) {
       }, now);
       counters.failed += 1;
     }
+    return null;
   }
-  return result("ok");
 }
 
 export async function recordDocumentRun(db, startedAt, finishedAt, run) {
@@ -1254,11 +1320,12 @@ export async function budgetStatus(db, env, now, opts = {}) {
   };
 }
 
-// « Générer les manquants »: one pending v1 row for every kept application that has no
-// documents row at all (a failed one has its own « Regénérer »), oldest first, as many as the
-// remaining budget allows at the estimate. Nothing is launched here: the cron or
+// « Générer les manquants »: one pending row for every kept application that has no documents
+// row at all, or (`includeFailed`, the button) whose latest version failed: a validator code,
+// a timeout, the budget. Oldest first, as many as the remaining budget allows at the estimate. Nothing is launched here: the cron or
 // « Lancer maintenant » takes the rows. The cron itself calls it with
-// `statuses: ["to_apply"], limit: BATCH_SIZE` at the start of every pass.
+// `statuses: ["to_apply"], limit: BATCH_SIZE` at the start of every pass, never the failed ones
+// (no loop: a failed row comes back only when I ask).
 export async function requestMissingDocuments(db, env, now, opts = {}) {
   const budget = await budgetStatus(db, env, now, opts);
   const statuses = Array.isArray(opts.statuses) && opts.statuses.length ? opts.statuses : KEEP_STATUSES;
@@ -1266,7 +1333,11 @@ export async function requestMissingDocuments(db, env, now, opts = {}) {
   const rows = await db
     .prepare(
       "SELECT a.job_key, a.status, a.updated_at, a.reactivated_at FROM applications a WHERE a.status IN (" + marks + ")" +
-        " AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.job_key = a.job_key) ORDER BY a.updated_at ASC",
+        " AND (NOT EXISTS (SELECT 1 FROM documents d WHERE d.job_key = a.job_key)" +
+        (opts.includeFailed
+          ? " OR (SELECT d.status FROM documents d WHERE d.job_key = a.job_key ORDER BY d.version DESC LIMIT 1) = 'failed'"
+          : "") +
+        ") ORDER BY a.updated_at ASC",
     )
     .bind(...statuses)
     .all();
@@ -1283,7 +1354,7 @@ export async function requestMissingDocuments(db, env, now, opts = {}) {
   if (Number.isInteger(opts.limit) && opts.limit >= 0) cap = Math.min(cap, opts.limit);
   const requested = [];
   for (const key of keys.slice(0, Math.max(0, cap))) {
-    const row = await requestFirstDocuments(db, key, now);
+    const row = opts.includeFailed ? await requestDocuments(db, key, now) : await requestFirstDocuments(db, key, now);
     if (row) requested.push(row);
   }
   return { requested: requested.length, skipped_budget: keys.length - requested.length, remaining_usd: budget.remaining_usd, documents: requested };

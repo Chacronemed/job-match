@@ -17,7 +17,7 @@
 //   POST /api/ai/run         -> 202 {started, kind}  (the rerank pass, now, in the background)
 //   POST /api/documents/run  -> 202 {started, kind}  (the documents pass, now, in the background)
 //   POST /api/documents/missing -> {requested, skipped_budget, remaining_usd, documents}
-//                               (a pending row per kept offer without one, within the budget)
+//                               (a pending row per kept offer without one or whose latest failed, within the budget)
 //   POST /api/inbox              -> 201 {message_id, state, kind, confidence, proposed_key, ai}
 //                                   (a recruiter email from n8n, classified by Haiku; ADR 0018)
 //   GET  /api/followups/due      -> {today, due: [{key, title, company, url, applied_at, follow_up_at}]}
@@ -285,7 +285,7 @@ async function route(request, env, url, ctx) {
   }
   if (path === "/api/documents/missing") {
     if (request.method !== "POST") return fail(405, "method not allowed");
-    return json(200, await requestMissingDocuments(env.DB, env, new Date()));
+    return json(200, await requestMissingDocuments(env.DB, env, new Date(), { includeFailed: true }));
   }
   if (path === "/api/applications") {
     return request.method === "GET" ? listApplications(env) : fail(405, "method not allowed");
