@@ -244,16 +244,26 @@ describe("documents badge", () => {
     assert.deepEqual(T.docBadge({ status: "running", version: 2 }), { text: "En cours…", kind: "running", title: "En cours (v2)" });
     assert.deepEqual(T.docBadge({ status: "pending", version: 1 }), { text: "En cours…", kind: "pending", title: "En attente (v1)" });
     assert.deepEqual(T.inProgress({ a: { status: "pending" }, b: { status: "ready" }, c: { status: "running" } }, ["a", "b", "c", "d"]), ["a", "c"]);
-    assert.deepEqual(T.docBadge({ status: "failed", version: 1, error_code: "invented_number" }), { text: "Échec", kind: "failed", title: "invented_number" });
+    assert.deepEqual(T.docBadge({ status: "failed", version: 1, error_code: "invented_number" }),
+      { text: "Échec", kind: "failed", title: "Refusé par le validateur (invented_number)" });
   });
 
-  test("the missing documents are the kept applications without a row, the Worker's rule", () => {
+  test("the « Échec » tooltip says why; the AI budget has its own badge", () => {
+    assert.match(T.docBadge({ status: "failed", error_code: "timeout" }).title, /interrompue/);
+    assert.match(T.docBadge({ status: "failed", error_code: "api_auth" }).title, /Clé API/);
+    assert.equal(T.docBadge({ status: "failed" }).title, "Motif inconnu");
+    const budget = T.docBadge({ status: "failed", error_code: "budget" });
+    assert.deepEqual([budget.text, budget.kind], ["Budget IA atteint", "failed"]);
+    assert.match(budget.title, /Rien n’est relancé seul/);
+  });
+
+  test("the missing documents are the kept applications without a row or with a failed one, the Worker's rule", () => {
     const apps = {
       "ft:A": { status: "to_apply" }, "ft:B": { status: "applied" }, "ft:C": { status: "interview" },
       "ft:D": { status: "rejected" }, "ft:E": { status: "ignored" }, "ft:F": { status: "to_apply" },
     };
-    const documents = { "ft:F": { status: "failed" } };
-    assert.deepEqual(T.missingDocuments(apps, documents), ["ft:A", "ft:B", "ft:C"]);
+    const documents = { "ft:F": { status: "failed", error_code: "timeout" }, "ft:B": { status: "ready" }, "ft:C": { status: "pending" } };
+    assert.deepEqual(T.missingDocuments(apps, documents), ["ft:A", "ft:F"]);
     assert.deepEqual(T.missingDocuments({}, {}), []);
   });
 
@@ -441,12 +451,28 @@ describe("Candidatures filters and hidden applications", () => {
     assert.deepEqual(T.appsFilterCounts(apps, Object.keys(apps)),
       { postuler: 3, envoyees: 1, entretiens: 1, refus: 1, tout: 6 });
   });
-  test("« À postuler » by AI score, then the latest kept; unknown filter falls back", () => {
-    const scores = { a: 80, b: 80, c: null };
-    const keys = T.appsFilterKeys(apps, Object.keys(apps), "postuler", (k) => scores[k], decisions);
-    assert.deepEqual(keys, ["b", "a", "c"]);
+  test("« À postuler »: the latest kept on top by default; score and company on demand", () => {
+    const scores = { a: 80, b: 70, c: null };
+    const companies = { a: "zenika", b: "Algolia", c: "" };
+    const all = Object.keys(apps);
+    // default: kept 10-19 (c), 10-18 (b), 10-10 (a)
+    assert.deepEqual(T.appsFilterKeys(apps, all, "postuler", (k) => scores[k], decisions), ["c", "b", "a"]);
+    assert.deepEqual(T.appsFilterKeys(apps, all, "postuler", (k) => scores[k], decisions, "recent"), ["c", "b", "a"]);
+    assert.deepEqual(T.appsFilterKeys(apps, all, "postuler", (k) => scores[k], decisions, "score"), ["a", "b", "c"]);
+    assert.deepEqual(T.appsFilterKeys(apps, all, "postuler", (k) => scores[k], decisions, "company", (k) => companies[k]),
+      ["b", "a", "c"], "A to Z, case-insensitive, no name last");
+    assert.equal(T.appsSortOf("nope"), "recent");
     assert.equal(T.appsFilterOf("nope"), "postuler");
     assert.deepEqual(T.appsFilterKeys(apps, Object.keys(apps), "refus"), ["r"]);
+  });
+  test("kept at: to the second, the reactivation first, then « Garder », then the last change", () => {
+    // two offers kept the same day: the one kept last comes first
+    const sameDay = { x: { status: "to_apply" }, y: { status: "to_apply" } };
+    const d = { x: { label: "good_fit", created_at: "2026-10-19T08:00:00Z" }, y: { label: "good_fit", created_at: "2026-10-19T17:30:00Z" } };
+    assert.deepEqual(T.appsFilterKeys(sameDay, ["x", "y"], "postuler", null, d), ["y", "x"]);
+    assert.equal(T.keptAt({ reactivated_at: "2026-10-20T09:00:00Z" }, d.x), "2026-10-20T09:00:00Z");
+    assert.equal(T.keptAt({ updated_at: "2026-10-21T09:00:00Z" }, { label: "bad_fit", created_at: "2026-10-01T00:00:00Z" }), "2026-10-21T09:00:00Z");
+    assert.equal(T.keptAt({}, null), "");
   });
   test("an application's day: sent, else kept (or reactivated), else last changed", () => {
     assert.equal(T.appDay({ applied_at: "2026-10-15", updated_at: "2026-10-20T08:00:00Z" },

@@ -287,6 +287,27 @@ def test_smartrecruiters_capped_listing_closes_an_offer_its_detail_call_says_gon
 
 
 @respx.mock
+def test_smartrecruiters_keyword_search_never_closes_an_offer_it_did_not_list():
+    """2026-11-30: the `q` search listed 2 of Inetum's 336 French postings and called itself
+    complete, so 41 of 46 open offers read as closed. An unlisted id is asked directly."""
+    respx.get(SR_BASE + "/1404").mock(return_value=httpx.Response(404))  # before the catch-all
+    route, _detail = _mock_sr([_sr_posting("1001")])  # what matched the keywords
+    src = _source(SR, keywords=["devops", "cloud"])
+    assert src.check_offer("smartrecruiters:Devoteam:1001") is OfferStatus.OPEN  # listed
+    assert src.check_offer("smartrecruiters:Devoteam:1500") is OfferStatus.OPEN  # its detail: 200
+    assert src.check_offer("smartrecruiters:Devoteam:1404") is OfferStatus.CLOSED  # its detail: 404
+    assert route.calls[0].request.url.params["q"] == "devops cloud"
+
+
+@respx.mock
+def test_a_blocked_or_unreachable_board_never_closes_its_offers():
+    respx.get(SR_BASE).mock(return_value=httpx.Response(403, text="<html>captcha</html>"))
+    src = _source(SR)
+    assert list(src.fetch()) == []
+    assert src.check_offer("smartrecruiters:Devoteam:1001") is OfferStatus.UNKNOWN
+
+
+@respx.mock
 def test_smartrecruiters_since_skips_old_postings_before_the_detail_call():
     route, detail = _mock_sr([_sr_posting("1", releasedDate="2020-01-01T00:00:00Z"),
                               _sr_posting("2")])

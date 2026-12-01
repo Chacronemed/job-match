@@ -118,6 +118,14 @@ __CSS__
       <select id="apps-period" name="apps-period"><option value="">Toutes</option></select>
     </label>
     <button type="button" class="btn btn-small" id="apps-narrow-reset" hidden>Effacer</button>
+    <label class="field" id="apps-sort-field" hidden>
+      <span class="field-label">Trier</span>
+      <select id="apps-sort" name="apps-sort">
+        <option value="recent">Récemment gardées</option>
+        <option value="score">Score IA</option>
+        <option value="company">Entreprise</option>
+      </select>
+    </label>
   </div>
   <p class="tri-note" id="kb-off" hidden>Les candidatures viennent du suivi : il demande le tableau de bord hébergé.</p>
   <div class="kb-inbox" id="kb-inbox" hidden></div>
