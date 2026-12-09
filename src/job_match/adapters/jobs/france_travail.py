@@ -8,7 +8,13 @@ from datetime import UTC, datetime
 import httpx
 
 from job_match.adapters.http import HttpClient
-from job_match.adapters.jobs.base import OfferStatus, QueryStat, RawItem, RequestStats
+from job_match.adapters.jobs.base import (
+    HealthStatus,
+    OfferStatus,
+    QueryStat,
+    RawItem,
+    RequestStats,
+)
 from job_match.config.schema import Profile
 from job_match.domain.models import ContractType, Job, WorkplaceType
 
@@ -93,6 +99,8 @@ class FranceTravailSource:
         self._query_stats: list[QueryStat] = []
         self._attempted = 0
         self._failed = 0
+        self._refused = 0
+        self._limited = 0
 
     @property
     def api_calls_count(self) -> int:
@@ -103,17 +111,33 @@ class FranceTravailSource:
         """Requests made and failed this run (token, search, detail), for the outage guard."""
         return RequestStats(self._attempted, self._failed)
 
+    @property
+    def health_note(self) -> tuple[HealthStatus, str] | None:
+        """What the failed requests were, when it names the source's state: access refused
+        (401 / 403 on the token or the search) or the quota reached (429 after retries)."""
+        if self._refused:
+            return HealthStatus.BLOCKED, "accès refusé (HTTP 401 ou 403)"
+        if self._limited:
+            return HealthStatus.LIMITED, "quota atteint (HTTP 429)"
+        return None
+
     def _request(self, method: str, url: str, **kwargs) -> httpx.Response:
-        """One counted request: a transport error, a timeout or a 5xx after the client's
-        retries (all raised by the client as httpx errors) is a failed request."""
+        """One counted request: a transport error, a timeout, a 429 or a 5xx after the
+        client's retries (all raised by the client as httpx errors) is a failed request, and
+        so is a refused one (401 / 403: the token, or the key's rights)."""
         self._attempted += 1
         try:
             resp = getattr(self._http, method)(url, **kwargs)
-        except httpx.HTTPError:
+        except httpx.HTTPError as exc:
             self._failed += 1
+            if getattr(getattr(exc, "response", None), "status_code", None) == 429:
+                self._limited += 1
             raise
         if resp.status_code >= 500:
             self._failed += 1
+        elif resp.status_code in (401, 403):
+            self._failed += 1
+            self._refused += 1
         return resp
 
     @property
@@ -204,10 +228,15 @@ class FranceTravailSource:
 
                 if resp.status_code == 400:
                     # A refused range ends this query, it does not end the run: the other
-                    # keywords are still worth fetching.
+                    # keywords are still worth fetching. On the first page there is no
+                    # range to refuse: the query itself was, and that is a failed request,
+                    # not an empty answer.
+                    if start == 0:
+                        self._failed += 1
                     logger.warning(
-                        "%s: area=%s range %d-%d refused (HTTP 400), stopping this query",
-                        self.name, dept_label, start, end,
+                        "%s: area=%s %s (HTTP 400), stopping this query",
+                        self.name, dept_label,
+                        "query refused" if start == 0 else f"range {start}-{end} refused",
                     )
                     break
                 resp.raise_for_status()

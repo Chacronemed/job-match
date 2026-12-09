@@ -32,6 +32,7 @@ from job_match.normalization.text import normalize_text
 from job_match.normalization.title import normalize_title
 from job_match.persistence.db import Database
 from job_match.persistence.repositories import JobRepository, LeadRepository, RunRepository
+from job_match.pipelines.health import HISTORY_RUNS, source_health
 from job_match.tracking.constants import TRACKED_STATUSES, job_key
 
 RUN_PIPELINES: tuple[str, ...] = ("jobs", "jobs_reprocess")
@@ -306,6 +307,8 @@ def build_dashboard_data(db: Database, settings: Settings, now: datetime) -> dic
     jobs_since = now - timedelta(days=settings.dedup_window_days)
     leads = LeadRepository(db.conn).list_details(jobs_since)
     runs = RunRepository(db.conn).list_recent(RUN_PIPELINES, limit=RUN_LIMIT)
+    # Source health reads collections only: a reprocess reads no source.
+    collections = RunRepository(db.conn).list_recent(("jobs",), limit=HISTORY_RUNS)
     listed = {j.id for j in jobs}
     repo = JobRepository(db.conn)
     tracked = [j for j in repo.list_tracked(TRACKED_STATUSES) if j.id not in listed]
@@ -324,4 +327,7 @@ def build_dashboard_data(db: Database, settings: Settings, now: datetime) -> dic
         ],
         "leads": [lead_entry(lead) for lead in leads],
         "runs": [run_entry(r) for r in runs],
+        # Per source and per board: status at the latest collection, last attempt, last
+        # success (pipelines/health.py). Aggregates and public board ids only.
+        "health": source_health(collections),
     }

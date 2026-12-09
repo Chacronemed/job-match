@@ -26,8 +26,24 @@ to production, no workflow triggered, no deploy).
   5. **D9** documents: a pass stopped by the credit pause (row `credit` without
      `http_status`) no longer restarts the six hours. **D10** inbox: the email sits between
      `<email>` tags it cannot close, the rule says it is data (`INBOX_PROMPT_VERSION = "2"`).
-- **M2, source health (next in this pass):** per source and per board status, last success,
-  last attempt, in `RunSummary` and Exécutions; banner only when an important source is down.
+- **M2, source health (done, ADR 0031, `docs/audit/M2_REPORT.md`):**
+  1. `HealthStatus` (ok / degraded / blocked / limited / unavailable / skipped / unknown) per
+     source and per ATS board, computed by the pure `pipelines/health.py` from what the run
+     already counts, stored as `health` in the run summary (no migration, no new table):
+     `{source, board, label, status, reason, fetched, new, eligible, failed}`.
+  2. Adapters: `AtsBoardSource.board_health` (a failed board is `unavailable` with its
+     reason, not a board at 0: audit E1); France Travail counts a query refused on its first
+     page (E2) and a refused token (E3) as failed requests, and says `blocked` / `limited`
+     through `health_note`.
+  3. `source_health` reads the last 30 collections: status at the latest one, last attempt,
+     last success (`None` when the window has none). Runs stored before `health` are read
+     from their counters (`unknown` where they cannot tell).
+  4. Dashboard: `data["health"]`; Exécutions « Santé des sources » (one line per source, the
+     boards needing a look in view, the others folded); a red banner on every view only when
+     France Travail, or every career page read, is `unavailable` or `blocked`; the sidebar
+     reads the latest collection (not a reprocess) and says a source down (E4). On phones the
+     Tri column now takes a banner's height from the card, never from the action bar.
+  5. GitHub job summary: « Santé des sources », one line per source, the boards down named.
 
 **Stored offers are unchanged** until `job-match reprocess` is run (yours to run, it reads the
 data repo). The Worker changes (D9, D10) and `tri.js` reach production at the next Daily run.
@@ -1771,6 +1787,11 @@ two Cloudflare secrets, M9 manual GitHub setup, `PROFILE_YAML` re-encoding, `SMT
   - 26 tests green, `ruff check .` clean
 
 ## Next step
+- **Audit pass M0 → M2 (you):** read `docs/audit/SUMMARY.md`, review the PR from
+  `chore/audit-m0-m2`, merge, then launch the Daily run (it deploys the Worker and the site;
+  no D1 migration in this pass). After it: Exécutions shows « Santé des sources » with real
+  statuses from that run on; `job-match reprocess` applies the parser fixes (D6–D8) to the
+  stored offers. Then decide the proposals of the audit (E5–E20, the two experience rules).
 - **M27 in production (you):**
   1. In Cloudflare Zero Trust → Access → Service Auth, create a service token; copy its
      **Client ID** (`<hex>.access`) into `npx wrangler secret put ACCESS_SERVICE_CN`, and the
@@ -2029,6 +2050,9 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 - ~~**M9 — WAL flush before data-repo push:**~~ **Resolved in M9.** `PRAGMA wal_checkpoint(TRUNCATE)` + `VACUUM` run in daily.yml before DB push. `*.sqlite-wal` and `*.sqlite-shm` added to `.gitignore`.
 
 ## Known issues
+- **Source health (ADR 0031):** board dates are approximate until the first Daily run that
+  stores `health` (older runs stored a failed board as 0: `unknown`). `IMPORTANT_SOURCES` is
+  a constant in `pipelines/health.py`. A failed board does not raise the run's `errors`.
 - **Audit 2026-12-09:** E5–E20 of `docs/audit/AUDIT.md` are open (P2/P3, proposals). After
   D5 a dead host costs up to ~7 s of retries per request (ATS boards, `companies detect`,
   RSS). After a France Travail failure mid-run the later keywords are not queried: the run
@@ -2120,6 +2144,9 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 
 ## Session log
 
+- **2026-12-09 — audit pass M0 → M2** (autonomous, branch `chore/audit-m0-m2`): audit
+  (`docs/audit/AUDIT.md`), ten P1 fixes with regression tests, source health (ADR 0031).
+  Fast suite 1965 + 2 failing → 2026 passed; browser + worker 101 → 111 passed.
 - **2026-11-04 — four-item pass** (ATS boards + career-ops export, dashboard redesign and split,
   performance with a golden test, ops summary and alert). ADRs 0020–0022, `docs/positioning.md`,
   `docs/assets/dashboard/`. Measured: run 5.50 → 2.00 s; Offres 14 → 21 rows at 1440×900,

@@ -282,3 +282,39 @@ def test_request_stats_count_unreachable_boards_not_gone_ones():
     assert source.request_stats == RequestStats(0, 0)
     assert len(list(source.fetch())) == 1
     assert source.request_stats == RequestStats(attempted=3, failed=1)
+
+
+@respx.mock
+def test_board_health_tells_a_failed_board_from_an_empty_one():
+    """A board that fails used to be stored as a board at 0 (audit E1): its health says
+    `unavailable` with the answer it got, an empty board says `ok` with 0 listed."""
+    respx.get(board_url(GH)).mock(return_value=httpx.Response(503, text="down"))
+    respx.get(board_url(LV)).mock(return_value=httpx.Response(200, json=[]))
+    respx.get(board_url(AB)).mock(return_value=httpx.Response(200, json={"jobs": [_ashby_job()]}))
+    src = _source(GH, LV, AB)
+    assert [b["status"] for b in src.board_health] == ["unknown"] * 3  # nothing read yet
+    assert len(list(src.fetch())) == 1
+
+    health = {b["board"]: b for b in src.board_health}
+    assert list(health) == ["greenhouse:dataiku", "lever:scaleway", "ashby:alan"]  # config order
+    assert health["greenhouse:dataiku"] == {
+        "board": "greenhouse:dataiku", "company": "Dataiku", "status": "unavailable",
+        "reason": "HTTP 503", "listed": 0, "fetched": 0}
+    assert (health["lever:scaleway"]["status"], health["lever:scaleway"]["listed"]) == ("ok", 0)
+    assert health["ashby:alan"] == {
+        "board": "ashby:alan", "company": "Alan", "status": "ok", "reason": "",
+        "listed": 1, "fetched": 1}
+
+
+@respx.mock
+def test_board_health_names_a_gone_board_a_dead_host_and_an_unreadable_answer():
+    respx.get(board_url(GH)).mock(return_value=httpx.Response(404))
+    respx.get(board_url(LV)).mock(side_effect=httpx.ConnectError("down"))
+    respx.get(board_url(AB)).mock(return_value=httpx.Response(200, json={"error": "nope"}))
+    src = _source(GH, LV, AB)
+    assert list(src.fetch()) == []
+    assert [(b["status"], b["reason"]) for b in src.board_health] == [
+        ("unavailable", "HTTP 404"),
+        ("unavailable", "ConnectError"),
+        ("unavailable", "réponse illisible"),
+    ]

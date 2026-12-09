@@ -57,6 +57,10 @@ __CSS__
   <span id="track-banner-text"></span>
   <button type="button" class="button" id="track-retry" hidden>Réessayer</button>
 </div>
+<div class="track-banner source-banner" id="source-banner" role="status" hidden>
+  <span id="source-banner-text"></span>
+  <a href="#executions">Voir le détail</a>
+</div>
 
 <section class="panel view view-tri" id="panel-tri" aria-labelledby="h-tri">
   <header class="page-top">
@@ -299,6 +303,10 @@ __CSS__
       <p class="empty empty-sm">Génération des CV et lettres en attente, toutes les dix minutes ; l’état de chaque offre est dans sa fiche.</p>
     </section>
   </div>
+  <section class="health card" id="health" aria-labelledby="h-health" hidden>
+    <div class="section-head"><h2 id="h-health" class="section-title">Santé des sources</h2><p class="health-sub" id="health-sub"></p></div>
+    <div class="health-list" id="health-list"></div>
+  </section>
   <div class="section-head runs-head"><h2 class="section-title">Collectes</h2>
   <div class="legend" aria-hidden="true">
     <span class="legend-item"><i class="swatch sw-rejected"></i>Rejetées</span>

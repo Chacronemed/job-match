@@ -206,6 +206,8 @@ def test_retries_and_closure_probes_count_in_the_cap():
     assert src.check_offer("workday:thales.Careers:R8") is OfferStatus.NOT_ASKED  # cap
     assert tenant.calls == 6 and src.board_statuses[0]["calls"] == 6
     assert src.board_statuses[0]["status"] == "capped"
+    assert src.board_health[0]["status"] == "limited"  # read, then cut short by the cap
+    assert src.board_health[0]["reason"] == "plafond d’appels atteint"
 
 
 # ---------------------------------------------------------------------- security check
@@ -226,6 +228,9 @@ def test_a_security_check_stops_the_tenant_at_once_without_a_retry(caplog):
     assert [(i[COMPANY_KEY], i["id"]) for i in items] == [("Airbus", "A1")]  # the run goes on
     statuses = {b["company"]: b["status"] for b in src.board_statuses}
     assert statuses == {"Thales": "blocked", "Airbus": "ok"}
+    health = {b["company"]: (b["status"], b["reason"]) for b in src.board_health}
+    assert health["Thales"] == ("blocked", "protection anti-robot, jamais contournée")
+    assert health["Airbus"] == ("ok", "")
     # Counted once by its status: no board at 0 for the outage guard, no closure error.
     assert "workday:thales.Careers" not in src.listed_by_board
     assert [q.query for q in src.query_stats] == ["ag.Airbus"]
@@ -309,6 +314,8 @@ def test_a_skipped_tenant_is_neither_an_error_nor_an_empty_board():
     assert src.board_statuses[1] == {
         "board": "workday:c1.Jobs", "company": "C1", "status": "skipped", "calls": 0,
         "listed": 0, "fetched": 0, "due_in": 1}
+    assert [(b["status"], b["reason"]) for b in src.board_health] == [
+        ("ok", ""), ("skipped", "prochaine lecture dans 1 j")]
 
 
 @respx.mock

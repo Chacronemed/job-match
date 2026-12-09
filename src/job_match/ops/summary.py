@@ -15,6 +15,9 @@ from pathlib import Path
 
 from job_match.adapters.jobs.workday import BLOCKED, CAPPED, OK, SKIPPED, STATUS_TEXT
 from job_match.domain.models import RunRecord, RunSummary
+from job_match.pipelines.health import OK as HEALTH_OK
+from job_match.pipelines.health import SKIPPED as HEALTH_SKIPPED
+from job_match.pipelines.health import STATUS_TEXT as HEALTH_TEXT
 from job_match.pipelines.outage import SourceOutage, banner, outages_of
 
 DEFAULT_SILENT_DAYS = 3
@@ -57,6 +60,7 @@ def jobs_markdown(summary: RunSummary, elapsed_s: float) -> str:
         lines.append("")
         for o in summary.outages:
             lines.append(f"⚠️ **{banner(SourceOutage.from_dict(o))}**")
+    lines += health_markdown(summary.health)
     lines += workday_markdown(summary.workday_boards)
     lines += [
         "",
@@ -92,6 +96,35 @@ def jobs_markdown(summary: RunSummary, elapsed_s: float) -> str:
             f"{'s' if summary.archived != 1 else ''} au total (ADR 0028)"
         )
     return "\n".join(lines)
+
+
+def health_markdown(health: list[dict]) -> list[str]:
+    """Source health of the run (`pipelines/health.py`): one line per source with its status
+    and its new offers, then the boards that did not answer. Nothing for a run without it."""
+    sources = [e for e in health if e.get("board") is None]
+    if not sources:
+        return []
+    lines = ["", "**Santé des sources**", ""]
+    for e in sources:
+        status = str(e.get("status") or "")
+        flag = "" if status in (HEALTH_OK, HEALTH_SKIPPED) else "⚠️ "
+        reason = f" ({e['reason']})" if e.get("reason") else ""
+        lines.append(
+            f"- {flag}{e.get('label') or e.get('source')} : "
+            f"**{HEALTH_TEXT.get(status, status or '?')}**{reason} · "
+            f"{int(e.get('new') or 0)} nouvelle(s) sur {int(e.get('fetched') or 0)} "
+            f"récupérée(s), {int(e.get('failed') or 0)} requête(s) en échec"
+        )
+    down = [e for e in health if e.get("board") is not None
+            and e.get("status") not in (HEALTH_OK, HEALTH_SKIPPED)]
+    for e in down:
+        status = str(e.get("status") or "")
+        reason = f" ({e['reason']})" if e.get("reason") else ""
+        lines.append(
+            f"  - ⚠️ {e.get('label')} `{e.get('board')}` : "
+            f"{HEALTH_TEXT.get(status, status or '?')}{reason}"
+        )
+    return lines
 
 
 def workday_counts(boards: list[dict]) -> str:

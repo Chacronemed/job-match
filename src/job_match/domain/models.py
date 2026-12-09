@@ -378,6 +378,10 @@ class RunSummary:
     # The sources (or single ATS boards) read as down this run, as `SourceOutage.as_dict()`:
     # {source, label, kind, reason, boards}. Empty on a healthy run.
     outages: list[dict] = field(default_factory=list)
+    # What each source, then each of its boards, did this run (`pipelines/health.py`):
+    # {source, board, label, status, reason, fetched, new, eligible, failed}; `status` is a
+    # `HealthStatus`, `board` None on the source's own line. Aggregates only.
+    health: list[dict] = field(default_factory=list)
     # Auto-archived « À candidater » applications (ADR 0028) as of the run's day, and how many
     # of them became archived that day. Counted from the tracking mirror, nothing written.
     archived: int = 0

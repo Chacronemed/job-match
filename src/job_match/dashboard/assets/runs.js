@@ -12,12 +12,23 @@
   var WORKDAY_STATUS = { ok: "OK", capped: "OK, plafond d'appels atteint", skipped: "sauté par fréquence",
     blocked: "bloqué anti-robot", error: "erreur" };
 
+  /* Source health (pipelines/health.py STATUS_TEXT, a test keeps them equal): what each
+     source and each board did at the latest collection. A dot plus a word (DESIGN.md). */
+  var HEALTH_TEXT = { ok: "OK", degraded: "Dégradé", blocked: "Bloqué", limited: "Limité",
+    unavailable: "Indisponible", skipped: "Sauté", unknown: "Inconnu" };
+  var HEALTH_HUE = { ok: "var(--green-9)", degraded: "var(--amber-9)", limited: "var(--amber-9)",
+    blocked: "var(--red-9)", unavailable: "var(--red-9)", skipped: "var(--ink-3)", unknown: "var(--ink-3)" };
+  /* Worst first in a list of boards: what needs a look is on top. */
+  var HEALTH_ORDER = ["unavailable", "blocked", "degraded", "limited", "unknown", "skipped", "ok"];
+  var ISSUE = ["unavailable", "blocked", "degraded", "limited"];
+
   /* From the other files (app.js first; the screens after it): values are read once,
      functions through the namespace at call time, so the load order never matters. */
   var S = JM.S;
   var byId = function () { return JM.byId.apply(null, arguments); };
   var clear = JM.clear;
   var el = JM.el;
+  var U = JM.U;
   var fmtDateTime = function () { return JM.fmtDateTime.apply(null, arguments); };
   var runs = JM.runs;
   var track = JM.track;
@@ -54,7 +65,94 @@
     });
   }
 
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  function healthWord(status) {
+    return el("span", { class: "health-status", "data-status": status }, [
+      U.dot(HEALTH_HUE[status] || "var(--ink-3)"), el("b", { text: HEALTH_TEXT[status] || status || "?" })
+    ]);
+  }
+
+  /* « dernière lecture … · dernier succès … »: a date, or that none is in the window. */
+  function healthDates(unit, window) {
+    var none = "aucun sur les " + window + " dernières collectes";
+    return el("span", { class: "health-dates" }, [
+      "dernière lecture ", el("b", { text: unit.last_attempt ? fmtDateTime(unit.last_attempt) : "aucune" }),
+      " · dernier succès ", el("b", { text: unit.last_success ? fmtDateTime(unit.last_success) : none })
+    ]);
+  }
+
+  /* The counters a unit carries, in the page's words; a run stored before they existed has
+     fewer of them and shows fewer, never a zero it did not measure. */
+  function healthCounts(unit) {
+    var parts = [];
+    if ("listed" in unit) parts.push(plural(unit.listed || 0, "listée", "listées"));
+    if ("fetched" in unit) parts.push(plural(unit.fetched || 0, "récupérée", "récupérées"));
+    if ("new" in unit) parts.push(plural(unit["new"] || 0, "nouvelle", "nouvelles"));
+    if ("eligible" in unit) parts.push(plural(unit.eligible || 0, "éligible", "éligibles"));
+    if (unit.failed) parts.push(plural(unit.failed, "requête en échec", "requêtes en échec"));
+    return parts.join(", ");
+  }
+
+  /* « Santé des sources »: one line per source, its boards folded under it, the ones that
+     need a look first. Hidden when no collection is stored. */
+  function renderHealth() {
+    var health = (JM.data && JM.data.health) || {};
+    var sources = health.sources || [];
+    var box = byId("health");
+    var list = byId("health-list");
+    clear(list);
+    box.hidden = !sources.length;
+    if (!sources.length) return;
+    byId("health-sub").textContent = "À la dernière collecte (" + fmtDateTime(health.latest) + "), sur " +
+      plural(health.runs || 0, "collecte enregistrée", "collectes enregistrées");
+    sources.forEach(function (s) {
+      var row = el("article", { class: "health-row", "data-source": s.source, "data-status": s.status });
+      row.appendChild(el("div", { class: "health-head" }, [
+        el("span", { class: "health-name", text: s.label || s.source }),
+        healthWord(s.status),
+        s.reason ? el("span", { class: "health-reason", text: s.reason }) : null
+      ]));
+      var counts = healthCounts(s);
+      row.appendChild(el("p", { class: "health-meta" }, [healthDates(s, health.runs || 0), counts ? el("span", { text: counts }) : null]));
+      var boards = (s.boards || []).slice().sort(function (a, b) {
+        return HEALTH_ORDER.indexOf(a.status) - HEALTH_ORDER.indexOf(b.status) ||
+          String(a.label).localeCompare(String(b.label), "fr");
+      });
+      if (boards.length) {
+        var tally = HEALTH_ORDER.map(function (status) {
+          var n = boards.filter(function (b) { return b.status === status; }).length;
+          if (!n) return null;
+          return n + " " + (status === "ok" ? "OK" : HEALTH_TEXT[status].toLowerCase() + (n > 1 ? "s" : ""));
+        }).filter(Boolean);
+        var line = function (b) {
+          /* Counters only where the board answered: a board that did not has none to show. */
+          var answered = b.status === "ok" || b.status === "degraded" || b.status === "limited";
+          var counts = answered ? healthCounts(b) : "";
+          return el("li", { "data-board": b.board, "data-status": b.status }, [
+            (b.label || b.board) + " : ", healthWord(b.status),
+            b.reason ? " (" + b.reason + ")" : "",
+            counts ? " · " + counts : "",
+            b.status !== "ok" ? el("span", { class: "health-last", text: " · " + (b.last_success
+              ? "dernier succès " + fmtDateTime(b.last_success)
+              : "aucun succès sur les " + (health.runs || 0) + " dernières collectes") }) : null
+          ]);
+        };
+        /* The boards that need a look stay in view; the others (read, or not due today) fold. */
+        var issues = boards.filter(function (b) { return ISSUE.indexOf(b.status) !== -1; });
+        if (issues.length) row.appendChild(el("ul", { class: "health-issues" }, issues.map(line)));
+        var fold = el("details", { class: "run-companies health-boards" }, [
+          el("summary", { text: "Par board (" + boards.length + ") : " + tally.join(", ") })
+        ]);
+        fold.appendChild(el("ul", null, boards.filter(function (b) { return ISSUE.indexOf(b.status) === -1; }).map(line)));
+        row.appendChild(fold);
+      }
+      list.appendChild(row);
+    });
+  }
+
   function renderRuns() {
+    renderHealth();
     var list = byId("runs-list");
     clear(list);
     byId("runs-rowcount").textContent = runs.length + " dernières exécutions · la plus récente d’abord";
@@ -200,6 +298,7 @@
   }
 
   /* Shared with the other files. */
+  JM.HEALTH_TEXT = HEALTH_TEXT;
   JM.renderAiRuns = renderAiRuns;
   JM.renderRuns = renderRuns;
 })(window.JM);

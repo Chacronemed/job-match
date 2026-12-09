@@ -38,7 +38,8 @@ def _by_id(data, job_id):
 
 def test_top_level_shape_and_thresholds(dashboard_data):
     data, seed = dashboard_data
-    assert set(data) == {"generated_at", "thresholds", "jobs", "tracked", "leads", "runs"}
+    assert set(data) == {
+        "generated_at", "thresholds", "jobs", "tracked", "leads", "runs", "health"}
     assert data["thresholds"] == {"strong": 70, "min_score": 60}
     assert data["generated_at"] == seed.now.isoformat()
     json.dumps(data)  # serialisable as-is
@@ -240,3 +241,21 @@ def test_an_ats_offer_names_its_ats_and_runs_carry_the_per_company_counts(dashbo
     assert run["by_company"]["ats"]["Gamma"] == {"fetched": 7, "eligible": 2}
     reprocess = next(r for r in data["runs"] if r["pipeline"] == "jobs_reprocess")
     assert reprocess["by_company"] == {}
+
+
+def test_health_says_what_each_source_did_at_the_latest_collection(dashboard_data):
+    """The seed's runs predate `health`: they are read from their counters. The newest
+    collection read France Travail as down; a reprocess is newer and is not a collection."""
+    data, _seed = dashboard_data
+    health = data["health"]
+    assert health["runs"] == 30 and health["latest"] == "2026-10-04T07:00:00+00:00"
+    ft, ats = health["sources"]
+    assert (ft["source"], ft["status"], ft["important"]) == ("france_travail", "unavailable", True)
+    assert ft["reason"].startswith("0 offre récupérée")
+    assert ft["last_attempt"] == "2026-10-04T07:00:00+00:00"
+    assert ft["last_success"] == "2026-10-03T07:00:00+00:00"
+    assert (ats["source"], ats["status"]) == ("ats", "ok")
+    assert {b["label"]: b["status"] for b in ats["boards"]} == {
+        "Alpha": "ok", "Beta": "skipped", "Delta": "blocked"}
+    # Nothing private: no search keyword, no query, no offer.
+    assert "by_keyword" not in json.dumps(health)

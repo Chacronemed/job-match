@@ -35,6 +35,19 @@ class OfferStatus(StrEnum):
     NOT_ASKED = "NOT_ASKED"
 
 
+class HealthStatus(StrEnum):
+    """What a source, or one board of it, did in one run (`pipelines/health.py`). The
+    values are stored in the run summary and keyed on by the page."""
+
+    OK = "ok"                    # answered; an empty answer is an answer
+    DEGRADED = "degraded"        # answered in part: some requests or boards failed
+    BLOCKED = "blocked"          # access refused: 401 / 403, an anti-robot page
+    LIMITED = "limited"          # a quota or a call cap cut the read short
+    UNAVAILABLE = "unavailable"  # no usable answer
+    SKIPPED = "skipped"          # not read this run, on purpose (frequency, not enabled)
+    UNKNOWN = "unknown"          # nothing stored says what happened
+
+
 class RequestStats(NamedTuple):
     """How many HTTP requests a source made this run and how many failed.
 
@@ -66,7 +79,11 @@ class JobSource(Protocol):
 
     `api_calls_count`, `query_stats`, `request_stats` and `check_offer` are optional: the
     pipeline reads them with `getattr` so a source (or a test fake) can leave them out.
-    `request_stats -> RequestStats` feeds the outage guard (ADR 0027). A source without
+    `request_stats -> RequestStats` feeds the outage guard (ADR 0027) and the health status.
+    `health_note -> (HealthStatus, reason) | None` names what the counters cannot: access
+    refused (`BLOCKED`), a quota reached (`LIMITED`). A source made of named boards may
+    expose `board_health -> list[dict]`, one `{board, company, status, reason, listed,
+    fetched}` per board (`HealthStatus`). A source without
     `check_offer(source_job_id) -> OfferStatus` never has its stored offers re-checked;
     only the posting-age cut-off hides them.
     """

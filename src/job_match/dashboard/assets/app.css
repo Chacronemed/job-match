@@ -789,6 +789,25 @@ table.data.leads tr.details td { height: auto; white-space: normal; max-width: n
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
 .section-title { margin: 0; font-size: var(--fs); font-weight: 600; }
 .runs-head { margin-bottom: 10px; }
+/* Exécutions: source health. One row per source (a dot plus a word), its boards folded. */
+.health.card { padding: 14px 16px; margin: 0 0 22px; }
+.health-sub { margin: 0; color: var(--ink-3); font-size: var(--fs-xs); text-align: right; }
+.health-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.health-row:first-child { border-top: 0; padding-top: 0; }
+.health-row:last-child { padding-bottom: 0; }
+.health-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.health-name { font-weight: 600; }
+.health-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.health-status b { color: var(--ink); font-weight: 600; }
+.health-reason { color: var(--ink-2); font-size: var(--fs-sm); }
+.health-meta { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.health-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.health-issues { margin: 6px 0 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--ink-2); }
+.health-issues li, .health-boards li { padding: 3px 0; }
+.run-companies.health-boards ul { columns: 2 320px; }
+.health-last { color: var(--ink-3); }
+.source-banner { background: var(--red-3); color: var(--red-11); border-color: transparent; }
+.source-banner a { color: inherit; font-weight: 600; white-space: nowrap; }
 .runs-head .legend { margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-3); font-size: var(--fs-xs); margin: 0 0 10px; }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
@@ -1046,6 +1065,9 @@ html:active-view-transition-type(record)::view-transition-new(main) { animation:
   select.posting-status { width: 100%; }
   /* Tri: a fixed-height column, the bar above the tab bar. */
   .view-tri { height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom)); display: flex; overflow: hidden; padding-bottom: 0; }
+  /* A banner above the Tri takes its height from the column, never from the action bar. */
+  .main:has(> .view-tri:not([hidden])) { display: flex; flex-direction: column; flex: none; height: calc(100dvh - 56px); overflow: hidden; }
+  .main:has(> .view-tri:not([hidden])) > .view-tri { flex: 1; min-height: 0; height: auto; }
   .view-tri .page-top { margin-bottom: 10px; }
   .tri-frame { max-width: none; }
   .tcard-scroll { padding: 18px 17px 20px; gap: 12px; }
