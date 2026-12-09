@@ -3,6 +3,36 @@
 > Updated by Claude at the end of every session. Read this first when resuming.
 
 ## Current milestone
+**Audit pass M0 → M2** (branch `chore/audit-m0-m2` from `main` 8197366, 2026-12-09, cloud
+session, autonomous mode; reports in French under `docs/audit/`; nothing read from or written
+to production, no workflow triggered, no deploy).
+- **M0, audit (done):** `docs/audit/AUDIT.md` — ten confirmed P1 defects (D1–D10), twenty
+  P2/P3 (E1–E20), hypotheses, AI cost table, stale docs, scope of M1 and M2.
+- **M1, stabilisation (done):** D1–D10 fixed, each with a regression test
+  (`docs/audit/M1_REPORT.md`).
+  1. **D1** two date-aged tests (`test_golden_scores` uses the real clock for dedup's 30-day
+     window; `test_cli_dashboard` builds the data at the seed's date).
+  2. **D2/D3** Tri (`tri.js`): a held key decides one offer (`ev.repeat` ignored for ←/→/Z);
+     no decision while the batch end screen is shown; an offer handled elsewhere since the
+     queue was dealt (`rowStatus !== "to_review"`) is skipped, never overwritten.
+  3. **D4** `run_jobs` keeps what a source returned before it failed (the failure is still
+     counted in `errors`). **D5** `get_with_retry` retries every `httpx.TransportError`
+     (dropped connection, DNS), not only timeouts; unit tests no longer sleep through backoff
+     (autouse `_no_http_backoff`).
+  4. **D6/D7** experience parser: a number glued to `/`, `.` or `,` of another number is not
+     a year count ("3/5 ans", "150 ans"), "Bac+5/3 ans" reads 3, decimal comma ("2,5 ans"),
+     ranges "3 ou 4 ans", "entre 3 et 5 ans" read their lower bound. **D8**
+     `seniority_min_years` gains `sénior: 5`, `expérimentée: 3`.
+  5. **D9** documents: a pass stopped by the credit pause (row `credit` without
+     `http_status`) no longer restarts the six hours. **D10** inbox: the email sits between
+     `<email>` tags it cannot close, the rule says it is data (`INBOX_PROMPT_VERSION = "2"`).
+- **M2, source health (next in this pass):** per source and per board status, last success,
+  last attempt, in `RunSummary` and Exécutions; banner only when an important source is down.
+
+**Stored offers are unchanged** until `job-match reprocess` is run (yours to run, it reads the
+data repo). The Worker changes (D9, D10) and `tri.js` reach production at the next Daily run.
+
+### Previous milestone
 **FT experience ignored, off-trade offers, « Azure DevOps » false match** (branch
 `claude/pensive-curie-krms6t` from `main` 1ba15b6, 2026-12-01, cloud session; ADR 0030;
 nothing replayed on prod data: the data repo was not readable from the session).
@@ -1977,6 +2007,10 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 ---
 
 ## Open decisions
+- **Experience, two rules that reject the most (audit 2026-12-09, top improvement 1):**
+  seniority keywords are read anywhere in the description, and a bare "N ans" is read as
+  required experience; both override « Débutant accepté ». Options in
+  `docs/audit/AUDIT.md`; nothing changed in M1.
 - **Keep Jooble?** (2026-10-18) The per-region run returned 0 for 9/13 regions, and the city +
   radius probe returned 0 for Lyon (with and without radius 50), Toulouse and Nantes:
   0 eligible per call. Jooble's `location` looks like an exact match on the posting's own
@@ -1995,6 +2029,12 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 - ~~**M9 — WAL flush before data-repo push:**~~ **Resolved in M9.** `PRAGMA wal_checkpoint(TRUNCATE)` + `VACUUM` run in daily.yml before DB push. `*.sqlite-wal` and `*.sqlite-shm` added to `.gitignore`.
 
 ## Known issues
+- **Audit 2026-12-09:** E5–E20 of `docs/audit/AUDIT.md` are open (P2/P3, proposals). After
+  D5 a dead host costs up to ~7 s of retries per request (ATS boards, `companies detect`,
+  RSS). After a France Travail failure mid-run the later keywords are not queried: the run
+  keeps the earlier ones and counts one error. Plurals (« seniors », « confirmés ») are not
+  seniority keywords. Three points are unverified without a real call: the inbox JSON schema
+  keywords, the Worker's runtime limits, CPU time in the real Worker.
 - **Documents (ADR 0019):** the 29 prod « Échec » rows are validator codes (23) and
   `offer_gone` (6): none is retried automatically; « Regénérer » per row after a look at the
   code in the tooltip. The first download of a session loads 1.3 MB of scripts. The

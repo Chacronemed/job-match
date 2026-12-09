@@ -82,9 +82,10 @@ def test_transport_error_is_unknown_not_closed():
     def boom(request):
         raise httpx.ConnectError("no route", request=request)
 
-    _mock_detail(boom)
+    route = _mock_detail(*[boom] * 4)
     source = _source()
     assert source.check_offer(OFFER_ID) is OfferStatus.UNKNOWN
+    assert route.call_count == 4  # retried like a timeout (HttpClient: 3 retries)
     assert source.api_calls_count == 1
 
 
@@ -140,12 +141,12 @@ def test_request_stats_count_failed_requests_for_the_outage_guard():
     from job_match.adapters.jobs.base import RequestStats
 
     _mock_detail(httpx.Response(503), httpx.Response(503), httpx.Response(503),
-                 httpx.Response(503), httpx.Response(204), httpx.ConnectError("boom"))
+                 httpx.Response(503), httpx.Response(204), *[httpx.ConnectError("boom")] * 4)
     source = _source()
     assert source.request_stats == RequestStats(0, 0)
     assert source.check_offer(OFFER_ID) is OfferStatus.UNKNOWN  # 4 × 503: one failed request
     assert source.request_stats == RequestStats(attempted=2, failed=1)  # token + detail
     assert source.check_offer(OFFER_ID) is OfferStatus.CLOSED
-    assert source.check_offer(OFFER_ID) is OfferStatus.UNKNOWN
+    assert source.check_offer(OFFER_ID) is OfferStatus.UNKNOWN  # 4 × refused: one more
     assert source.request_stats == RequestStats(attempted=4, failed=2)
     assert source.request_stats.failure_ratio == 0.5

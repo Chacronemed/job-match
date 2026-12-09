@@ -27,7 +27,10 @@ from job_match.pipelines.jobs import run_jobs
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 CONFIG = Path(__file__).resolve().parents[3] / "config"
-NOW = datetime(2026, 11, 4, 7, 0, tzinfo=UTC)
+# The collection instant. `run_jobs` measures its dedup window (dedup_window_days) from the
+# real clock, so a fixed date ages out of it and every duplicate link disappears (red on
+# 2026-12-04): the fixture is "collected" now. Nothing recorded depends on the date itself.
+NOW = datetime.now(UTC)
 
 
 class GoldenSource:

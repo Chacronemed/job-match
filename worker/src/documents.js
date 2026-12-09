@@ -942,9 +942,14 @@ export async function spentThisMonth(db, now) {
   return row ? costMicroUsd({ tokens_in: row.tin, tokens_out: row.tout }) : 0;
 }
 
+// The six hours run from the API's own refusal: a `credit` row with an HTTP status. A pass
+// this pause stops is recorded `credit` too, without a status; counted, it restarted the six
+// hours at every « Garder » or « Générer » and the pause never ended while I kept working.
 async function recentCreditStop(db, now) {
   const row = await db
-    .prepare("SELECT finished_at FROM document_runs WHERE outcome = 'credit' ORDER BY id DESC LIMIT 1")
+    .prepare(
+      "SELECT finished_at FROM document_runs WHERE outcome = 'credit' AND http_status IS NOT NULL ORDER BY id DESC LIMIT 1",
+    )
     .first();
   if (!row) return false;
   return now.getTime() - Date.parse(row.finished_at) < CREDIT_BACKOFF_HOURS * 3600 * 1000;

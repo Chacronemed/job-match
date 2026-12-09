@@ -9,14 +9,24 @@ SENTENCE_MAX = 240
 
 # Non-capturing alternation of written numbers
 _W = "(?:" + "|".join(_WORD_NUMS) + ")"
-# Capturing group: 1-2 digit integer OR written number with word boundaries
-_NC = r"(\d{1,2}|\b" + _W + r"\b)"
+# A number of years in digits: one or two digits, an optional decimal ("2,5", "1.5"), and
+# never a piece of something else. Without the guards "100 ans" read as "00 ans" (a minimum
+# of 0 that hid the real requirement), "150 ans" as 50, "2,5 ans" as 5 and the "7" of "24/7"
+# as years. The second lookbehind is "a digit then . , or /", so a number right after a
+# full stop ("recherché.5 ans") still counts.
+_D = r"(?<!\d)(?<!\d[.,/])\d{1,2}(?:[.,]\d)?(?!\d)"
+# Capturing group: such a number OR a written number with word boundaries
+_NC = r"(" + _D + r"|\b" + _W + r"\b)"
 
 # Strips company-founding year context ("fondée en 2018", "founded in 2010")
 _FALSE_POSITIVE_RE = re.compile(
     r"(?:fond[eé]e?|cr[eé][eé]e?|[eé]tabli(?:e)?|founded|established)\s+(?:en\s+|in\s+)?\d{4}",
     re.IGNORECASE,
 )
+
+# A degree level is not a number of years: "Bac+5 - 2 ans d'expérience" asks for 2, and used
+# to read as the range "5 - 2 ans". The digits go, the word stays.
+_DEGREE_RE = re.compile(r"\bbac\s*\+\s*\d(?:/\d)?", re.IGNORECASE)
 
 # Ambiguous phrases — checked only when no numeric match is found
 _AMBIGUOUS_RE = re.compile(
@@ -32,9 +42,12 @@ _AMBIGUOUS_RE = re.compile(
 # form, before "d'expérience": "deux années consécutives" is not a requirement.
 _UNIT = r"(?:ans?|ann[ée]es?|years?)\b"
 
-# Range: "2 à 5 ans", "2-5 years", "2 to 5 years"
+# Range: "2 à 5 ans", "2-5 years", "2 to 5 years", and the spellings postings really use:
+# an unaccented "a", an en or em dash, "2 ou 3 ans", "entre 2 et 5 ans". Unread, each of
+# these left only its upper bound to the plain pattern: "entre 2 et 5 ans" asked for 5.
 _RANGE_RE = re.compile(
-    r"(\d{1,2}|\b" + _W + r"\b)\s*(?:à|to|-)\s*(\d{1,2}|\b" + _W + r"\b)\s*" + _UNIT,
+    r"(?:" + _NC + r"\s*(?:à|a|to|ou|-|–|—)\s*" + _NC
+    + r"|\bentre\s+" + _NC + r"\s+et\s+" + _NC + r")\s*" + _UNIT,
     re.IGNORECASE,
 )
 
@@ -45,7 +58,7 @@ _MIN_EXPLICIT_RE = re.compile(
 )
 
 # Plus notation: "3+ ans", "3+ years"
-_MIN_PLUS_RE = re.compile(r"(\d{1,2})\s*\+\s*" + _UNIT, re.IGNORECASE)
+_MIN_PLUS_RE = re.compile(r"(" + _D + r")\s*\+\s*" + _UNIT, re.IGNORECASE)
 
 # Plain: "3 ans d'expérience", "3 years of experience", "deux ans d'expérience"
 # NOTE: numbers at positions claimed by other patterns are skipped in parse()
@@ -153,7 +166,7 @@ def _parse(text: str) -> ExperienceRequirement:
     if not text:
         return ExperienceRequirement(status=ExperienceStatus.NOT_MENTIONED)
 
-    clean = _FALSE_POSITIVE_RE.sub("", text)
+    clean = _DEGREE_RE.sub("bac", _FALSE_POSITIVE_RE.sub("", text))
 
     # (min_years, max_years, evidence)
     candidates: list[tuple[float | None, float | None, str]] = []
@@ -162,12 +175,16 @@ def _parse(text: str) -> ExperienceRequirement:
     claimed: set[int] = set()
 
     for m in _RANGE_RE.finditer(clean):
-        lo = _to_num(m.group(1))
-        hi = _to_num(m.group(2))
-        if lo is not None and hi is not None:
+        # groups 1-2: "N <sep> M"; groups 3-4: "entre N et M"
+        first, second = (1, 2) if m.group(1) is not None else (3, 4)
+        lo = _to_num(m.group(first))
+        hi = _to_num(m.group(second))
+        # "5 - 2 ans" is not a range (a list item, a level, then a requirement): left
+        # unclaimed, so the plain pattern reads its "2 ans".
+        if lo is not None and hi is not None and lo <= hi:
             candidates.append((lo, hi, m.group(0)))
-            claimed.add(m.start(1))
-            claimed.add(m.start(2))
+            claimed.add(m.start(first))
+            claimed.add(m.start(second))
 
     # Explicit minimums ("minimum 5 ans", "au moins 3 ans", "5+ years"), kept apart so
     # one can override a smaller plain mention below.
@@ -181,9 +198,11 @@ def _parse(text: str) -> ExperienceRequirement:
             claimed.add(m.start(1))
 
     for m in _MIN_PLUS_RE.finditer(clean):
-        candidates.append((float(m.group(1)), None, m.group(0)))
-        explicit.append((float(m.group(1)), m.group(0)))
-        claimed.add(m.start(1))
+        val = _to_num(m.group(1))
+        if val is not None:
+            candidates.append((val, None, m.group(0)))
+            explicit.append((val, m.group(0)))
+            claimed.add(m.start(1))
 
     for m in _MAX_RE.finditer(clean):
         val = _to_num(m.group(1))
@@ -276,6 +295,6 @@ def probably_senior(
 
 def _to_num(s: str) -> float | None:
     try:
-        return float(s)
+        return float(s.replace(",", "."))
     except ValueError:
         return _WORD_NUMS.get(s.lower())

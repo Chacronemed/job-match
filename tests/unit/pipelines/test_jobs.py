@@ -444,6 +444,25 @@ def test_a_failing_source_does_not_stop_the_others(db):
     assert summary.by_source["jooble"]["fetched"] == 0
 
 
+def test_a_source_failing_halfway_keeps_what_it_already_returned(db):
+    """A query that raises after the first ones answered (a timeout on the third keyword)
+    used to throw the whole day's fetch away: `list(source.fetch())` inside the `try`."""
+    class HalfwaySource(NamedSource):
+        def fetch(self, since):
+            yield from self._jobs
+            raise RuntimeError("third keyword timed out")
+
+    summary = run_jobs(
+        HalfwaySource("france_travail", [_job("FT-1"), _job("FT-2", title="SRE")]),
+        _profile(), _settings(), db, {},
+    )
+
+    assert summary.errors == 1  # the failure is still counted
+    assert summary.fetched == 2
+    assert summary.by_source["france_travail"]["fetched"] == 2
+    assert {j.source_job_id for j in JobRepository(db.conn).list_all()} == {"FT-1", "FT-2"}
+
+
 def test_query_stats_are_merged_across_sources(db):
     ft = StatSource([_job("FT-1")], [QueryStat("devops", "75", 1, 10, "france_travail")])
     ft.name = "france_travail"

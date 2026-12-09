@@ -40,6 +40,25 @@ from job_match.persistence.repositories import (
 _BROWSER_DIR = Path(__file__).parent / "browser"
 
 
+class _NoBackoff:
+    """`time` as `adapters/http.py` sees it in tests: `sleep` returns at once."""
+
+    @staticmethod
+    def sleep(_seconds: float) -> None:
+        return None
+
+
+@pytest.fixture(autouse=True)
+def _no_http_backoff(monkeypatch):
+    """The shared HTTP client waits 1, 2 then 4 s between the retries of a timeout, a dropped
+    connection, a 429 or a 5xx. No test needs the wait itself: only the client module's own
+    `time` is replaced, the real `time.sleep` is untouched everywhere else. A test that
+    counts the waits still patches `job_match.adapters.http.time.sleep` (it lands here)."""
+    from job_match.adapters import http
+
+    monkeypatch.setattr(http, "time", _NoBackoff())
+
+
 def pytest_collection_modifyitems(items):
     """Mark every test under tests/unit/browser/ `browser` (ci.yml runs them in their own job)."""
     for item in items:

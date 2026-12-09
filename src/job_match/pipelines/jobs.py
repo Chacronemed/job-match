@@ -107,13 +107,18 @@ def run_jobs(
         # already, so it only reads the postings it has never seen.
         if (set_known := getattr(source, "set_known_ids", None)) is not None:
             set_known(job_repo.list_source_job_ids(source.name))
+        # Drained item by item: a query that fails halfway (a timeout on the fourth keyword)
+        # keeps what the earlier queries returned, and the failure is counted.
+        items: list = []
         try:
-            items = list(source.fetch(since=None))
+            for item in source.fetch(since=None):
+                items.append(item)
         except Exception as exc:
             # One dead source must not cost us the others.
-            logger.warning("%s: fetch failed: %s", source.name, exc)
+            logger.warning(
+                "%s: fetch failed after %d item(s): %s", source.name, len(items), exc
+            )
             errors += 1
-            items = []
         finally:
             counts["calls"] = getattr(source, "api_calls_count", 0)
 

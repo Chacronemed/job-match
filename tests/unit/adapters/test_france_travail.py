@@ -445,6 +445,56 @@ def test_fetch_5xx_retries(monkeypatch):
     assert len(results) == 1
 
 
+def test_fetch_retries_a_dropped_connection_like_a_timeout(monkeypatch):
+    """A refused or reset connection is as transient as a timeout: it used to end the
+    query (and, through the pipeline, the day's fetch) on its first occurrence."""
+    monkeypatch.setattr("job_match.adapters.http.time.sleep", lambda _: None)
+    p1 = {"resultats": [_load("ft_search_p1.json")["resultats"][0]]}
+
+    def refuse(request):
+        raise httpx.ConnectError("connection refused")
+
+    def reset(request):
+        raise httpx.ReadError("connection reset")
+
+    with respx.mock:
+        respx.post(TOKEN_URL).mock(
+            return_value=httpx.Response(200, json=_load("ft_token.json"))
+        )
+        search = respx.get(SEARCH_URL).mock(
+            side_effect=[
+                refuse,
+                reset,
+                httpx.Response(200, json=p1, headers={"Content-Range": "offres 0-0/1"}),
+            ]
+        )
+        source = _source()
+        results = list(source.fetch())
+
+    assert len(results) == 1
+    assert search.call_count == 3
+    assert source.request_stats.failed == 0  # recovered: not a failed request
+
+
+def test_fetch_gives_up_on_a_connection_that_stays_down(monkeypatch):
+    monkeypatch.setattr("job_match.adapters.http.time.sleep", lambda _: None)
+
+    def refuse(request):
+        raise httpx.ConnectError("connection refused")
+
+    with respx.mock:
+        respx.post(TOKEN_URL).mock(
+            return_value=httpx.Response(200, json=_load("ft_token.json"))
+        )
+        search = respx.get(SEARCH_URL).mock(side_effect=refuse)
+        source = _source()
+        with pytest.raises(httpx.ConnectError):
+            list(source.fetch())
+
+    assert search.call_count == 4  # the first try and max_retries
+    assert source.request_stats.failed == 1
+
+
 def test_fetch_timeout_retries(monkeypatch):
     monkeypatch.setattr("job_match.adapters.http.time.sleep", lambda _: None)
     p1 = {"resultats": [_load("ft_search_p1.json")["resultats"][0]]}
