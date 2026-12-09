@@ -1,6 +1,6 @@
 # Synthèse — audit et stabilisation M0 → M2
 
-Date : 2026-12-09 · branche `chore/audit-m0-m2` (trois commits, un par milestone) · base
+Date : 2026-12-09 · branche `chore/audit-m0-m2` (un commit par milestone, plus cette synthèse) · base
 `main` 8197366. Mode autonome : aucune action en production, aucun secret, aucune donnée de
 prod lue, aucun appel IA, aucun déploiement, aucun workflow lancé à la main.
 
