@@ -445,6 +445,56 @@ def test_fetch_5xx_retries(monkeypatch):
     assert len(results) == 1
 
 
+def test_fetch_retries_a_dropped_connection_like_a_timeout(monkeypatch):
+    """A refused or reset connection is as transient as a timeout: it used to end the
+    query (and, through the pipeline, the day's fetch) on its first occurrence."""
+    monkeypatch.setattr("job_match.adapters.http.time.sleep", lambda _: None)
+    p1 = {"resultats": [_load("ft_search_p1.json")["resultats"][0]]}
+
+    def refuse(request):
+        raise httpx.ConnectError("connection refused")
+
+    def reset(request):
+        raise httpx.ReadError("connection reset")
+
+    with respx.mock:
+        respx.post(TOKEN_URL).mock(
+            return_value=httpx.Response(200, json=_load("ft_token.json"))
+        )
+        search = respx.get(SEARCH_URL).mock(
+            side_effect=[
+                refuse,
+                reset,
+                httpx.Response(200, json=p1, headers={"Content-Range": "offres 0-0/1"}),
+            ]
+        )
+        source = _source()
+        results = list(source.fetch())
+
+    assert len(results) == 1
+    assert search.call_count == 3
+    assert source.request_stats.failed == 0  # recovered: not a failed request
+
+
+def test_fetch_gives_up_on_a_connection_that_stays_down(monkeypatch):
+    monkeypatch.setattr("job_match.adapters.http.time.sleep", lambda _: None)
+
+    def refuse(request):
+        raise httpx.ConnectError("connection refused")
+
+    with respx.mock:
+        respx.post(TOKEN_URL).mock(
+            return_value=httpx.Response(200, json=_load("ft_token.json"))
+        )
+        search = respx.get(SEARCH_URL).mock(side_effect=refuse)
+        source = _source()
+        with pytest.raises(httpx.ConnectError):
+            list(source.fetch())
+
+    assert search.call_count == 4  # the first try and max_retries
+    assert source.request_stats.failed == 1
+
+
 def test_fetch_timeout_retries(monkeypatch):
     monkeypatch.setattr("job_match.adapters.http.time.sleep", lambda _: None)
     p1 = {"resultats": [_load("ft_search_p1.json")["resultats"][0]]}
@@ -882,3 +932,65 @@ def test_the_national_query_area_is_reported_as_all():
         list(source.fetch())
 
     assert [s.area for s in source.query_stats] == ["all"]
+
+
+# ---------------------------------------------------------------------------
+# Source health: what a failed request was (audit E2, E3)
+# ---------------------------------------------------------------------------
+
+def test_a_query_refused_on_its_first_page_is_a_failed_request_not_an_empty_answer(caplog):
+    """A 400 at range 0 is not a range limit: the query itself was refused. It used to be
+    logged as a refused range and to count as a successful, empty query (audit E2)."""
+    with respx.mock:
+        _token_route()
+        respx.get(SEARCH_URL).mock(side_effect=[
+            httpx.Response(400, json={"message": "motsCles invalide"}),
+            _offers(1, 0, 1),
+        ])
+        src = _source(_national(["devops", "sre"]))
+        with caplog.at_level(logging.WARNING):
+            items = list(src.fetch())
+
+    assert len(items) == 1  # the other keyword still runs
+    assert "query refused (HTTP 400)" in caplog.text
+    assert src.request_stats == (3, 1)  # token, refused query, good query
+    assert src.health_note is None  # a refused query is neither a refused access nor a quota
+
+
+def test_a_refused_range_past_the_first_page_is_still_not_a_failure():
+    with respx.mock:
+        _token_route()
+        respx.get(SEARCH_URL).mock(side_effect=[
+            _offers(150, 0, 5000),
+            httpx.Response(400, json={"message": "range invalide"}),
+        ])
+        src = _source(_national(["devops"]))
+        assert len(list(src.fetch())) == 150
+    assert src.request_stats == (3, 0)
+
+
+def test_a_refused_token_is_a_failed_request_and_reads_as_blocked():
+    """ADR 0027 counts a refused token among the failed requests; the adapter did not
+    (audit E3), so a revoked key never reached the outage guard's ratio."""
+    with respx.mock:
+        respx.post(TOKEN_URL).mock(return_value=httpx.Response(401, json={"error": "invalid"}))
+        src = _source(_national(["devops"]))
+        with pytest.raises(httpx.HTTPStatusError):
+            list(src.fetch())
+
+    assert src.request_stats == (1, 1)
+    status, reason = src.health_note
+    assert status == "blocked" and "401" in reason
+
+
+def test_a_quota_answer_after_the_retries_reads_as_limited():
+    with respx.mock:
+        _token_route()
+        respx.get(SEARCH_URL).mock(
+            return_value=httpx.Response(429, headers={"Retry-After": "0"}))
+        src = _source(_national(["devops"]))
+        with pytest.raises(httpx.HTTPStatusError):
+            list(src.fetch())
+
+    assert src.request_stats == (2, 1)
+    assert src.health_note[0] == "limited"

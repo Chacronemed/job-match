@@ -764,6 +764,29 @@ describe("runDocuments", () => {
     assert.equal(later.calls.length, 1);
   });
 
+  test("a pass the pause stops does not restart the six hours", async () => {
+    // Through the scheduled wrapper, which writes the document_runs row: the paused pass was
+    // recorded `credit` with a fresh date and re-armed the pause each time I asked again.
+    keep();
+    pending();
+    idp.hosts["api.anthropic.com"] = anthropic([{ status: 402, body: { error: { type: "billing_error", message: "credit balance too low" } } }]).handler;
+    const e = docEnv();
+    const at = (hours) => ({ fetch: globalThis.fetch, now: new Date(NOW.getTime() + hours * 3600 * 1000) });
+    assert.deepEqual([(await runDocumentsScheduled(e, at(0))).http_status], [402]);
+    const later = anthropic([good()]);
+    idp.hosts["api.anthropic.com"] = later.handler;
+    pending(KEY, 2);
+    const paused = await runDocumentsScheduled(e, at(5)); // inside the pause: stopped, recorded
+    assert.deepEqual([paused.outcome, paused.http_status], ["credit", null]);
+    assert.equal(later.calls.length, 0);
+    assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM document_runs WHERE outcome = 'credit'").get().n, 2);
+    pending(KEY, 3);
+    const resumed = await runDocumentsScheduled(e, at(7)); // 7 h after the 402, 2 h after the paused pass
+    assert.equal(resumed.outcome, "ok");
+    assert.equal(later.calls.length, 1);
+    assert.deepEqual([row().version, row().status], [3, "ready"]);
+  });
+
   test("the spend limit set on the console is the budget too, whatever its status", async () => {
     for (const [status, body] of [
       [400, { error: { type: "invalid_request_error", message: "You have reached your specified API usage limits." } }],

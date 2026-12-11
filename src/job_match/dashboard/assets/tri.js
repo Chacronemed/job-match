@@ -123,6 +123,14 @@
 
   function canTriage() { return track.status === "ready" && !!api; }
 
+  /* The queue is dealt once (DESIGN.md) and may outlive a decision taken somewhere else: an
+     offer marked « Candidature envoyée » in Offres since then is no longer « à trier ». It is
+     passed over, never dealt: a swipe would overwrite its status (applied → ignored). */
+  function awaiting(i) {
+    var item = tri.items[i];
+    return !!item && T.rowStatus(item.row, track.apps) === "to_review";
+  }
+
   function focusTriCard() {
     var card = byId("tri-stage").querySelector(".tcard:not(.is-next)");
     if (card) card.focus({ preventScroll: true });
@@ -275,6 +283,10 @@
   function commit(direction, release) {
     if (flying) { var f = flying; flying = null; f.anim.onfinish = null; f.advance(); }
     if (!canTriage() || tri.pos >= tri.items.length) return;
+    /* No card on screen, no decision: on « Lot terminé » an arrow key used to decide the
+       next batch's first offer without showing it. */
+    if (!byId("tri-end").hidden) return;
+    if (!awaiting(tri.pos)) { renderTri(); return; }  /* handled elsewhere meanwhile */
     hideReasons();
     if (R.open && R.tab === "tri") closeRecord(false);
     var item = tri.items[tri.pos];
@@ -441,6 +453,13 @@
       return;
     }
     var pr = X.triProgress(tri.pos, total, tri.pausedAt);
+    /* Pass over what was handled elsewhere since the queue was dealt. Not while a card is in
+       flight (its own decision is one of them, and `advance` moves on by itself), nor from an
+       end screen, which stays until « Lot suivant ». */
+    while (!flying && canTriage() && !pr.done && !pr.atBoundary && !awaiting(tri.pos)) {
+      tri.pos += 1;
+      pr = X.triProgress(tri.pos, total, tri.pausedAt);
+    }
     var atBoundary = pr.atBoundary;
     var done = pr.done;
     byId("tri-progress-bar").hidden = total === 0;
@@ -486,15 +505,17 @@
     /* The front card sizes the pile (up to the stage's height); the back card fills the same
        box from behind, so it peeks out below whatever the two descriptions' lengths. */
     var pile = el("div", { class: "tri-pile" });
-    if (tri.items[tri.pos + 1]) pile.appendChild(triCard(tri.items[tri.pos + 1], true));
+    var under = tri.pos + 1;
+    while (under < total && !awaiting(under)) under += 1;  /* the card that will really come */
+    if (tri.items[under]) pile.appendChild(triCard(tri.items[under], true));
     var top = triCard(tri.items[tri.pos], false);
     pile.appendChild(top);
     stage.appendChild(pile);
     triArrive = false;
     if (opts && opts.rise) {
       U.rise(top);
-      var under = stage.querySelector(".tcard.is-next");
-      if (under && !U.reduced()) under.animate([{ opacity: 0 }, { opacity: 0.6 }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      var below = stage.querySelector(".tcard.is-next");
+      if (below && !U.reduced()) below.animate([{ opacity: 0 }, { opacity: 0.6 }], { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     }
   }
 
@@ -515,6 +536,9 @@
       sc.scrollBy({ top: ev.shiftKey && ev.key === " " ? -by : by, behavior: U.reduced() ? "auto" : "smooth" });
       return true;
     }
+    /* One decision per press: a held ← or → auto-repeats (about 30 keydowns a second) and
+       used to decide a whole batch, past the five steps « Annuler » keeps. */
+    if (ev.repeat && (ev.key === "ArrowRight" || ev.key === "ArrowLeft" || ev.key === "z" || ev.key === "Z")) return true;
     if (ev.key === "ArrowRight") { commit("right"); return true; }
     if (ev.key === "ArrowLeft") { commit("left"); return true; }
     if (ev.key === "z" || ev.key === "Z") { undoLast(); return true; }

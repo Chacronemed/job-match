@@ -917,6 +917,7 @@ class RunRepository:
                         "closed": summary.closed,
                         "suspended": summary.suspended,
                         "outages": summary.outages,
+                        "health": summary.health,
                         "archived": summary.archived,
                         "archived_today": summary.archived_today,
                         "raw_stored": summary.raw_stored,

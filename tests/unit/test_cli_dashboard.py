@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from job_match.cli import _cmd_dashboard, main
+from job_match.dashboard import data as dashboard_data
 from job_match.persistence.db import Database
 
 
@@ -29,6 +30,13 @@ def test_dashboard_writes_site_and_prints_counts_only(
     monkeypatch.chdir(tmp_project)
     with Database(path=str(tmp_project / "data" / "jobs.sqlite")) as db:
         seed = seed_dashboard(db)
+    # The command reads the wall clock and the seed is dated: without the seed's own "now"
+    # its offers age past jobs.max_age_days and the page comes out empty (red on 2026-12-03).
+    real_build = dashboard_data.build_dashboard_data
+    monkeypatch.setattr(
+        dashboard_data, "build_dashboard_data",
+        lambda db, settings, _now: real_build(db, settings, seed.now),
+    )
 
     _cmd_dashboard(argparse.Namespace(out="site"))
 

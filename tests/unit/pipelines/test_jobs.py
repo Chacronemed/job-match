@@ -444,6 +444,25 @@ def test_a_failing_source_does_not_stop_the_others(db):
     assert summary.by_source["jooble"]["fetched"] == 0
 
 
+def test_a_source_failing_halfway_keeps_what_it_already_returned(db):
+    """A query that raises after the first ones answered (a timeout on the third keyword)
+    used to throw the whole day's fetch away: `list(source.fetch())` inside the `try`."""
+    class HalfwaySource(NamedSource):
+        def fetch(self, since):
+            yield from self._jobs
+            raise RuntimeError("third keyword timed out")
+
+    summary = run_jobs(
+        HalfwaySource("france_travail", [_job("FT-1"), _job("FT-2", title="SRE")]),
+        _profile(), _settings(), db, {},
+    )
+
+    assert summary.errors == 1  # the failure is still counted
+    assert summary.fetched == 2
+    assert summary.by_source["france_travail"]["fetched"] == 2
+    assert {j.source_job_id for j in JobRepository(db.conn).list_all()} == {"FT-1", "FT-2"}
+
+
 def test_query_stats_are_merged_across_sources(db):
     ft = StatSource([_job("FT-1")], [QueryStat("devops", "75", 1, 10, "france_travail")])
     ft.name = "france_travail"
@@ -777,3 +796,81 @@ def test_board_sources_report_fetched_and_eligible_per_company(db):
     }  # France Travail parses its employers: not broken down
     payload = json.loads(db.conn.execute("SELECT summary_json FROM runs").fetchone()[0])
     assert payload["by_company"] == summary.by_company
+
+
+# ---------------------------------------------------------------------------
+# Source health in the run summary (pipelines/health.py)
+# ---------------------------------------------------------------------------
+
+class BoardSource(NamedSource):
+    """A fake board source: what `AtsBoardSource` exposes to the pipeline."""
+
+    reports_by_company = True
+
+    def __init__(self, jobs: list[Job], board_health: list[dict]) -> None:
+        super().__init__("ats", jobs, calls=len(board_health))
+        self.board_health = board_health
+        self.listed_by_board = {b["board"]: b["listed"] for b in board_health
+                                if b["status"] == "ok"}
+
+
+def _ats_job(board: str, posting: str, **overrides) -> Job:
+    return _job(f"{board}:{posting}", source="ats", url=f"https://example.com/{posting}",
+                **overrides)
+
+
+def test_the_run_summary_carries_the_health_of_each_source_and_board(db):
+    boards = [
+        {"board": "greenhouse:alpha", "company": "Alpha", "status": "ok", "reason": "",
+         "listed": 2, "fetched": 2},
+        {"board": "lever:beta", "company": "Beta", "status": "unavailable",
+         "reason": "HTTP 503", "listed": 0, "fetched": 0},
+    ]
+    ats = BoardSource(
+        [_ats_job("greenhouse:alpha", "1", company="Alpha"),
+         _ats_job("greenhouse:alpha", "2", company="Alpha", title="Lead SRE",
+                  description="Kubernetes. 15 ans d'expérience exigés.")],
+        boards)
+    ft = NamedSource("france_travail", [_job("FT-1"), _job("FT-1")])  # two keywords, one offer
+
+    summary = run_jobs([ft, ats], _profile(), _settings(), db, {})
+
+    health = {(e["source"], e["board"]): e for e in summary.health}
+    assert health[("france_travail", None)]["status"] == "ok"
+    assert health[("france_travail", None)]["new"] == 1  # counted once, fetched twice
+    assert health[("ats", None)]["status"] == "degraded"
+    assert health[("ats", None)]["new"] == 2
+    alpha = health[("ats", "greenhouse:alpha")]
+    assert (alpha["status"], alpha["new"], alpha["eligible"]) == ("ok", 2, 1)
+    beta = health[("ats", "lever:beta")]
+    assert (beta["status"], beta["reason"], beta["new"]) == ("unavailable", "HTTP 503", 0)
+    # A failed board is said by its status; the run's error count is not inflated by it.
+    assert summary.errors == 0
+
+    stored = db.conn.execute("SELECT summary_json FROM runs").fetchone()[0]
+    assert json.loads(stored)["health"] == summary.health
+
+    # The same offers the next day are no longer new.
+    again = run_jobs(
+        [NamedSource("france_travail", [_job("FT-1")]),
+         BoardSource([_ats_job("greenhouse:alpha", "1", company="Alpha")], boards)],
+        _profile(), _settings(), db, {})
+    assert {e["new"] for e in again.health} == {0}
+
+
+def test_a_source_whose_fetch_raises_is_unavailable_and_one_that_stops_halfway_degraded(db):
+    class DeadSource(NamedSource):
+        def fetch(self, since):
+            raise RuntimeError("API down")
+
+    class HalfwaySource(NamedSource):
+        def fetch(self, since):
+            yield from self._jobs
+            raise RuntimeError("third keyword timed out")
+
+    summary = run_jobs(
+        [DeadSource("jooble", []), HalfwaySource("france_travail", [_job("FT-1")])],
+        _profile(), _settings(), db, {})
+
+    health = {e["source"]: (e["status"], e["fetched"]) for e in summary.health}
+    assert health == {"jooble": ("unavailable", 0), "france_travail": ("degraded", 1)}

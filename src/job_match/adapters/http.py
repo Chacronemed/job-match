@@ -93,12 +93,16 @@ class HttpClient:
         for attempt in range(self._max_retries + 1):
             try:
                 resp = self._client.request(method, url, **kwargs)
-            except httpx.TimeoutException:
+            except httpx.TransportError as exc:
+                # A timeout, and just as transient: a refused or reset connection, a DNS
+                # miss, a cut response. Same backoff; the last attempt's error is raised.
                 if attempt == self._max_retries:
                     raise
                 wait = min(2**attempt, 60)
                 logger.warning(
-                    "timeout on attempt %d/%d, retrying in %.1fs",
+                    "%s on attempt %d/%d, retrying in %.1fs",
+                    "timeout" if isinstance(exc, httpx.TimeoutException)
+                    else type(exc).__name__,
                     attempt + 1,
                     self._max_retries + 1,
                     wait,

@@ -339,3 +339,25 @@ def test_the_executions_page_uses_the_same_status_words():
     js = Path("src/job_match/dashboard/assets/runs.js").read_text(encoding="utf-8")
     block = re.search(r"var WORKDAY_STATUS = \{(.*?)\};", js, re.S).group(1)
     assert dict(re.findall(r'(\w+): "([^"]*)"', block)) == STATUS_TEXT
+
+
+def test_jobs_markdown_says_the_health_of_each_source_and_names_the_boards_down():
+    health = [
+        {"source": "france_travail", "board": None, "label": "France Travail", "status": "ok",
+         "reason": "", "fetched": 120, "new": 9, "eligible": 14, "failed": 0},
+        {"source": "ats", "board": None, "label": "Pages carrière (ATS)", "status": "degraded",
+         "reason": "1 board(s) sur 2 en échec ou lus en partie", "fetched": 5, "new": 3,
+         "eligible": 2, "failed": 1},
+        {"source": "ats", "board": "greenhouse:alpha", "label": "Alpha", "status": "ok",
+         "reason": "", "listed": 5, "fetched": 5, "new": 3, "eligible": 2},
+        {"source": "ats", "board": "lever:beta", "label": "Beta", "status": "unavailable",
+         "reason": "HTTP 503", "listed": 0, "fetched": 0, "new": 0, "eligible": 0},
+    ]
+    text = jobs_markdown(RunSummary(pipeline="jobs", fetched=125, health=health), 2.0)
+    assert "**Santé des sources**" in text
+    assert ("- France Travail : **OK** · 9 nouvelle(s) sur 120 récupérée(s), "
+            "0 requête(s) en échec") in text
+    assert "- ⚠️ Pages carrière (ATS) : **Dégradé** (1 board(s) sur 2" in text
+    assert "  - ⚠️ Beta `lever:beta` : Indisponible (HTTP 503)" in text
+    assert "Alpha" not in text  # a board that answered is not listed
+    assert "Santé des sources" not in jobs_markdown(RunSummary(pipeline="jobs"), 1.0)

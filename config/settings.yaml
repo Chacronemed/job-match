@@ -105,7 +105,9 @@ seniority_min_years:
   confirmé:    3
   confirmée:   3
   expérimenté: 3
+  expérimentée: 3
   senior:      5
+  sénior:      5   # the French spelling: the match is on the exact word, accents included
   expert:      7
   lead:        5
   principal:   7

@@ -36,15 +36,40 @@
   });
   snap.title = "Données générées le " + fmtDateTime(data.generated_at);
 
-  /* The sidebar's foot: the latest collection run as the data has it (its date, whether it
-     reported errors); nothing invented when there is none. */
+  /* Source health (pipelines/health.py): the important sources that gave no usable answer
+     at the latest collection. One banner on every view, and only for these: a single board
+     down is a line in Exécutions. */
+  var health = data.health || {};
+  var down = (health.sources || []).filter(function (s) {
+    return s.important && (s.status === "unavailable" || s.status === "blocked");
+  });
+  if (down.length) {
+    var names = down.map(function (s) { return s.label || s.source; }).join(" et ");
+    var since = down.map(function (s) { return s.last_success; }).filter(Boolean).sort()[0];
+    var refused = down.every(function (s) { return s.status === "blocked"; });
+    byId("source-banner-text").textContent = names + (refused ? " : accès refusé" : " : aucune réponse") +
+      " à la dernière collecte, donc pas de nouvelle offre de " + (down.length > 1 ? "ces sources" : "cette source") + ". " +
+      (since ? "Dernier succès le " + JM.fmtShortDate(since) + "." : "Aucun succès sur les " + (health.runs || 0) + " dernières collectes.");
+    byId("source-banner").hidden = false;
+  }
+
+  /* The sidebar's foot: the latest collection (a reprocess is not one) as the data has it:
+     its date, a source down, its errors; nothing invented when there is none. */
   var lastRun = byId("last-run");
-  var latest = runs.length ? runs[0] : null;
+  var latest = runs.filter(function (r) { return r.pipeline === "jobs"; })[0] || null;
   if (latest && latest.started_at) {
+    var outages = (latest.outages || []).filter(function (o) { return o && !(o.boards && o.boards.length); });
     var bad = !!latest.errors;
-    lastRun.appendChild(U.dot(bad ? "var(--amber-9)" : "var(--green-9)"));
+    var text = bad ? "Dernière collecte avec " + latest.errors + (latest.errors > 1 ? " erreurs" : " erreur") : "Dernière collecte réussie";
+    var hue = bad ? "var(--amber-9)" : "var(--green-9)";
+    if (down.length || outages.length) {
+      text = "Dernière collecte : " + (down.length ? down.map(function (s) { return s.label || s.source; })
+        : outages.map(function (o) { return o.label || o.source; })).join(", ") + " indisponible";
+      hue = "var(--red-9)";
+    }
+    lastRun.appendChild(U.dot(hue));
     lastRun.appendChild(el("span", null, [
-      (bad ? "Dernière collecte avec " + latest.errors + (latest.errors > 1 ? " erreurs" : " erreur") : "Dernière collecte réussie"),
+      text,
       document.createElement("br"),
       fmtDateTime(latest.started_at)
     ]));

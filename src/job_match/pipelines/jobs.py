@@ -34,6 +34,7 @@ from job_match.persistence.repositories import (
     RunRepository,
 )
 from job_match.pipelines.closure import check_closed
+from job_match.pipelines.health import board_of, run_health
 from job_match.pipelines.outage import banner, detect_collection_outages
 from job_match.scoring.engine import ScoringEngine
 from job_match.scoring.native import NativeRuleScorer
@@ -96,6 +97,11 @@ def run_jobs(
     by_company: dict[str, dict[str, dict[str, int]]] = {}
     by_department: dict[str, int] = {}
     seen_ids: list[int] = []  # rows the search returned today: open by definition
+    # Source health (pipelines/health.py): the sources whose fetch raised, the offers seen
+    # for the first time per source, and per board {new, eligible} for the board sources.
+    fetch_failed: set[str] = set()
+    new_by_source: dict[str, int] = {}
+    board_counts: dict[str, dict[str, dict[str, int]]] = {}
     # What "normal" looks like for each source (ADR 0027): read before this run is stored.
     history = RunRepository(db.conn).list_recent(("jobs",), limit=HISTORY_RUNS)
 
@@ -105,17 +111,28 @@ def run_jobs(
         )
         # A source that pays for each detail call (ats: Workday) is told what is stored
         # already, so it only reads the postings it has never seen.
+        known_ids = job_repo.list_source_job_ids(source.name)
         if (set_known := getattr(source, "set_known_ids", None)) is not None:
-            set_known(job_repo.list_source_job_ids(source.name))
+            set_known(known_ids)
+        # Drained item by item: a query that fails halfway (a timeout on the fourth keyword)
+        # keeps what the earlier queries returned, and the failure is counted.
+        items: list = []
         try:
-            items = list(source.fetch(since=None))
+            for item in source.fetch(since=None):
+                items.append(item)
         except Exception as exc:
             # One dead source must not cost us the others.
-            logger.warning("%s: fetch failed: %s", source.name, exc)
+            logger.warning(
+                "%s: fetch failed after %d item(s): %s", source.name, len(items), exc
+            )
             errors += 1
-            items = []
+            fetch_failed.add(source.name)
         finally:
             counts["calls"] = getattr(source, "api_calls_count", 0)
+        board_keys = {
+            str(b.get("board")) for b in getattr(source, "board_health", None) or ()
+        }
+        per_board = board_counts.setdefault(source.name, {}) if board_keys else None
 
         for raw in items:
             try:
@@ -133,6 +150,18 @@ def run_jobs(
                     job.company or "?", {"fetched": 0, "eligible": 0}
                 )
                 company_counts["fetched"] += 1
+            board_tally = None
+            if per_board is not None:
+                board = board_of(job.source_job_id, board_keys)
+                if board is not None:
+                    board_tally = per_board.setdefault(board, {"new": 0, "eligible": 0})
+            if job.source_job_id not in known_ids:
+                # Seen for the first time, whatever the gate then says; once per offer,
+                # even when two keywords return it.
+                known_ids.add(job.source_job_id)
+                new_by_source[source.name] = new_by_source.get(source.name, 0) + 1
+                if board_tally is not None:
+                    board_tally["new"] += 1
 
             # Raw payload, as the source sent it: private DB only, never logged.
             if not dry_run:
@@ -237,6 +266,8 @@ def run_jobs(
                 counts["eligible"] += 1
                 if company_counts is not None:
                     company_counts["eligible"] += 1
+                if board_tally is not None:
+                    board_tally["eligible"] += 1
                 if breakdown.score is not None and breakdown.score >= settings.strong_threshold:
                     strong += 1
 
@@ -301,6 +332,22 @@ def run_jobs(
         for entry in getattr(source, "board_statuses", ())
     ]
 
+    # Read last: the closure check can still change a board's status (a call cap reached)
+    # and adds its own outages.
+    health = run_health(
+        by_source,
+        {source.name: getattr(source, "request_stats", None) for source in source_list},
+        outages,
+        fetch_failed=fetch_failed,
+        notes={source.name: getattr(source, "health_note", None) for source in source_list},
+        new=new_by_source,
+        board_reports={
+            source.name: list(getattr(source, "board_health", None) or ())
+            for source in source_list
+        },
+        board_counts=board_counts,
+    )
+
     summary = RunSummary(
         pipeline="jobs",
         fetched=fetched,
@@ -319,6 +366,7 @@ def run_jobs(
         closed=closure.closed,
         suspended=closure.suspended,
         outages=[o.as_dict() for o in outages],
+        health=health,
         archived=len(archived_apps),
         archived_today=archived_today,
         raw_stored=raw_stored,

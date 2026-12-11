@@ -109,7 +109,13 @@ import httpx
 from job_match.adapters.http import HttpClient, retry_after_seconds
 from job_match.adapters.jobs import talentsoft
 from job_match.adapters.jobs import workday as wd
-from job_match.adapters.jobs.base import OfferStatus, QueryStat, RawItem, RequestStats
+from job_match.adapters.jobs.base import (
+    HealthStatus,
+    OfferStatus,
+    QueryStat,
+    RawItem,
+    RequestStats,
+)
 from job_match.config.schema import AtsBoard, WorkdayConfig
 from job_match.domain.models import Job, WorkplaceType
 from job_match.normalization.contract import parse_contract_type
@@ -245,6 +251,9 @@ class AtsBoardSource:
         self._query_stats: list[QueryStat] = []
         # "<ats>:<board id>" → (ids listed, listing complete), or None when unreadable.
         self._board_ids: dict[str, tuple[set[str], bool] | None] = {}
+        # "<ats>:<board id>" → what happened to the board this run (`board_health`).
+        self._health: dict[str, dict] = {}
+        self._last_failure = ""  # the last failed call, in a few words: a board's reason
 
     @property
     def api_calls_count(self) -> int:
@@ -273,6 +282,36 @@ class AtsBoardSource:
         """One entry per Workday board, in config order: `{board, company, status, calls,
         listed, fetched, due_in}`, status one of ok / capped / skipped / blocked / error."""
         return [tenant.as_dict() for tenant in self._tenants.values()]
+
+    @property
+    def board_health(self) -> list[dict]:
+        """One entry per board, in config order: `{board, company, status, reason, listed,
+        fetched}`, status a `HealthStatus`. A board that failed is `unavailable` with its
+        reason, never a board at 0; a Workday board follows its tenant's status, read here
+        so that a cap reached during the closure check still shows."""
+        out = []
+        for board in self._boards:
+            key = f"{board.ats}:{board_id(board)}"
+            entry = {"board": key, "company": board.company, "status": HealthStatus.UNKNOWN,
+                     "reason": "", "listed": 0, "fetched": 0, **self._health.get(key, {})}
+            tenant = self._tenant(board)
+            if tenant is not None:
+                # The page's words; the log keeps the detail (`_workday_stop`).
+                if tenant.status == wd.BLOCKED:
+                    entry.update(status=HealthStatus.BLOCKED,
+                                 reason="protection anti-robot, jamais contournée")
+                elif tenant.status == wd.CAPPED:
+                    entry.update(status=HealthStatus.LIMITED,
+                                 reason="plafond d’appels atteint")
+                elif tenant.status == wd.ERROR:
+                    # Stopped after its listing was read: what it gave is kept.
+                    entry.update(
+                        status=HealthStatus.DEGRADED if entry["listed"]
+                        else HealthStatus.UNAVAILABLE,
+                        reason=entry["reason"] or "appels en échec")
+            entry["status"] = str(entry["status"])
+            out.append(entry)
+        return out
 
     def set_known_ids(self, source_job_ids: Iterable[str]) -> None:
         """The `source_job_id`s already stored: a Workday posting among them gets no detail
@@ -313,6 +352,7 @@ class AtsBoardSource:
             self._api_calls += 1
             if resp.status_code == 404:
                 logger.warning("%s: %s answers 404 (gone?)", self.name, label)
+                self._last_failure = "HTTP 404"
                 return 404, None
             resp.raise_for_status()
             return resp.status_code, (resp.json() if decode is None else decode(resp))
@@ -320,6 +360,7 @@ class AtsBoardSource:
             self._failed += 1
             logger.warning("%s: %s unreachable: %s", self.name, label, type(exc).__name__)
             status = getattr(getattr(exc, "response", None), "status_code", None)
+            self._last_failure = f"HTTP {status}" if status else type(exc).__name__
             return status, None
 
     def _call_workday(self, method: str, url: str, label: str,
@@ -603,11 +644,18 @@ class AtsBoardSource:
                 tenant.status = wd.SKIPPED  # not its day: no call, no stat, no error
                 logger.info("%s: workday/%s not read today (next read in %d day(s))",
                             self.name, board_id(board), tenant.due_in)
+                self._health[key] = {
+                    "status": HealthStatus.SKIPPED,
+                    "reason": f"prochaine lecture dans {tenant.due_in} j"}
                 continue
+            self._last_failure = ""
             listing = self._list_board(board)
             if listing is None:
                 unreachable += 1
                 self._board_ids[key] = None
+                self._health[key] = {
+                    "status": HealthStatus.UNAVAILABLE,
+                    "reason": self._last_failure or "réponse illisible"}
                 if tenant is not None and tenant.status == wd.OK:
                     tenant.status = wd.ERROR
                 if tenant is None or tenant.status != wd.BLOCKED:
@@ -651,6 +699,10 @@ class AtsBoardSource:
                 fetched += 1
                 if self._max_results is not None and fetched >= self._max_results:
                     break
+            self._health[key] = {
+                "status": HealthStatus.DEGRADED if skipped else HealthStatus.OK,
+                "reason": f"{skipped} fiche(s) non lue(s)" if skipped else "",
+                "listed": len(listing.jobs), "fetched": fetched}
             if tenant is not None:
                 tenant.listed, tenant.fetched = len(listing.jobs), fetched
             self._query_stats.append(
