@@ -3,6 +3,46 @@
 > Updated by Claude at the end of every session. Read this first when resuming.
 
 ## Current milestone
+**Coverage: Belgium, fully remote UK / Europe, more career-site feeds** (branch
+`feat/coverage-be-uk` from `main` 1a32e81, 2026-12-15, ADR 0032; git exception for this
+mission: commits per step, this branch pushed, a PR to `main`; fabricated fixtures only).
+1. **Eligibility (commit c59f933).** `normalization/countries.py`: FR / BE / UK / EUROPE /
+   OTHER from a location (Belgian table: country, regions, provinces, Brussels communes, main
+   cities FR + NL; names shared with French towns need a second Belgian marker).
+   `settings.yaml` → `geography.belgium` (opt-in: `[Belgique]`), `geography.remote_uk_europe`.
+   `eligibility/remote.py`: an offer in the UK or Europe-wide must be fully remote; tied to
+   the UK → `REMOTE_UK_ONLY`; open to France / EU / EMEA / anywhere / EOR → eligible `open`;
+   silent → eligible `to_verify`. « Remote, US » is now rejected (it passed on « remote »).
+   Experience FR / NL / EN (« 3 jaar ervaring », « 3+ years », « minimum 2 years », « tussen
+   2 en 4 jaar »), contracts NL / EN (« vast contract », « onbepaalde duur », IR35, day rate).
+2. **Dashboard (d96ecee).** Badge 🇫🇷 / 🇧🇪 / « Remote UK-EU » on Tri, Offres and the record,
+   « À vérifier » next to it for a `to_verify` remote offer; `REMOTE_UK_ONLY` in Exécutions.
+3. **Company list (2947691).** `config/companies.yaml`: 273 companies (FR 206, BE 40, UK 27),
+   `country` and `ats_verified` per entry; boards carry `country` too (SmartRecruiters asked
+   for `be` / `gb`, Workday for the market's country facet).
+4. **Adapters (8a61242).** `ats` source: Teamtailor (RSS), Recruitee (Careers Site API),
+   Workable (widget endpoint), Personio (XML), JSON-LD (sitemap + `JobPosting` block, 30 new
+   pages per board and run). robots.txt read first for these (`adapters/robots.py`), its
+   Crawl-delay obeyed. Personio / JSON-LD experience fields → `declared_experience`.
+5. **discover-ats (87aeef3).** `job-match discover-ats [--only] [--country] [--all]
+   [--limit] [--delay]`: careers page (robots.txt at every hop) → ATS by URL / script →
+   public feed count → else JSON-LD → else the guessed ATS as a slug. One request / 2 s, no
+   retry, 401 / 403 / 429 = `blocked`. Writes `config/ats_proposals.yaml` (status `proposed`,
+   `ats_verified: false`, date, board line); no source reads it.
+6. **Coverage (2a9f8b7).** Run summary `coverage` (market → ATS → companies with a board)
+   and `by_market` (FR / BE / UK_EU / OTHER / UNKNOWN → fetched / eligible / to_verify): CLI,
+   GitHub job summary, Exécutions.
+7. **Real discovery run** (2026-12-15, network, 852 requests, one per 2 s): 225 companies
+   checked (48 skipped: verified or already read). **36 proposed** (FR 16, BE 4, remote
+   UK-EU 16: JSON-LD 11, Ashby 10, Greenhouse 7, SmartRecruiters 3, Workday 2, Lever,
+   Teamtailor, Workable 1 each), 2 already read under another name, 44 blocked (careers page
+   403 / 429, or robots.txt), 13 platform without public feed, 49 own site, 81 not found:
+   **78 careers URLs answered 404** (the new entries' URLs need fixing).
+   Report: `docs/diagnostics/2026-12-15-ats-discovery.md`.
+
+**Nothing is read yet from the proposals**: boards are added by hand after a check.
+
+### Previous milestone
 **Audit pass M0 → M2** (branch `chore/audit-m0-m2` from `main` 8197366, 2026-12-09, cloud
 session, autonomous mode; reports in French under `docs/audit/`; nothing read from or written
 to production, no workflow triggered, no deploy).
@@ -48,7 +88,7 @@ to production, no workflow triggered, no deploy).
 **Stored offers are unchanged** until `job-match reprocess` is run (yours to run, it reads the
 data repo). The Worker changes (D9, D10) and `tri.js` reach production at the next Daily run.
 
-### Previous milestone
+### Earlier milestone
 **FT experience ignored, off-trade offers, « Azure DevOps » false match** (branch
 `claude/pensive-curie-krms6t` from `main` 1ba15b6, 2026-12-01, cloud session; ADR 0030;
 nothing replayed on prod data: the data repo was not readable from the session).
@@ -1787,6 +1827,12 @@ two Cloudflare secrets, M9 manual GitHub setup, `PROFILE_YAML` re-encoding, `SMT
   - 26 tests green, `ruff check .` clean
 
 ## Next step
+- **Coverage BE / UK (you):** review the PR from `feat/coverage-be-uk`, merge. Then read
+  `config/ats_proposals.yaml`: for each `proposed` entry, check the board is the company's
+  own and lists offers for its market, paste its `board` line into `config/ats_boards.yaml`
+  and set `ats_verified: true` in `companies.yaml`. Set `geography.belgium` to the regions
+  or cities you want (default `[Belgique]`). `job-match reprocess` applies the new parsing
+  and the « Remote, US » fix to the stored offers.
 - **Audit pass M0 → M2 (you):** read `docs/audit/SUMMARY.md`, review the PR from
   `chore/audit-m0-m2`, merge, then launch the Daily run (it deploys the Worker and the site;
   no D1 migration in this pass). After it: Exécutions shows « Santé des sources » with real
@@ -2028,6 +2074,10 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 ---
 
 ## Open decisions
+- **Le Forem open data (ADR 0032):** authorized (CC BY-SA 4.0) but without the offer text:
+  worth a source only if a title + contract + experience field is enough. Not coded.
+- **Recruitee after 2027-02-10:** boards will answer 401 without the employer's token;
+  drop them or ask the employers. Nothing to do before.
 - **Experience, two rules that reject the most (audit 2026-12-09, top improvement 1):**
   seniority keywords are read anywhere in the description, and a bare "N ans" is read as
   required experience; both override « Débutant accepté ». Options in
@@ -2050,6 +2100,17 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 - ~~**M9 — WAL flush before data-repo push:**~~ **Resolved in M9.** `PRAGMA wal_checkpoint(TRUNCATE)` + `VACUUM` run in daily.yml before DB push. `*.sqlite-wal` and `*.sqlite-shm` added to `.gitignore`.
 
 ## Known issues
+- **Coverage BE / UK (ADR 0032):** the remote rule's patterns are EN + FR only; a Dutch
+  « alleen in het VK » is not read. JSON-LD boards re-read a sitemap page that has no
+  `JobPosting` each run (set `path_filter` when a sitemap mixes pages). `discover-ats`
+  cannot see an ATS loaded only by JavaScript (one GET). 78 `careers_url` of
+  `companies.yaml` answered 404 on 2026-12-15 (`why` in `config/ats_proposals.yaml`).
+  Big JSON-LD sites (Accor 6 412 pages, L'Oréal 1 461) read 30 new pages a run, newest
+  first, mostly off-topic: activate them only with a `path_filter`. Teamtailor's `remoteStatus` was seen
+  as `hybrid` only; `fully` / `remote` / `none` / `onsite` are assumed.
+- `tests/unit/test_worker_js.py::test_worker_and_dashboard_tracking_node_tests_pass` failed
+  once under `pytest -n auto` load (354/355 Node tests), passed alone and on the next full
+  run: flaky, not touched by this branch.
 - **Source health (ADR 0031):** board dates are approximate until the first Daily run that
   stores `health` (older runs stored a failed board as 0: `unknown`). `IMPORTANT_SOURCES` is
   a constant in `pipelines/health.py`. A failed board does not raise the run's `errors`.
@@ -2144,6 +2205,10 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 
 ## Session log
 
+- **2026-12-15 — coverage BE / UK** (branch `feat/coverage-be-uk`, ADR 0032): Belgian
+  locations, remote UK / Europe rule, FR / NL / EN parsing, market badge, 273 target
+  companies, five board types, `discover-ats`, coverage in the run summary.
+  Suite 2265 → 2347 passed.
 - **2026-12-09 — audit pass M0 → M2** (autonomous, branch `chore/audit-m0-m2`): audit
   (`docs/audit/AUDIT.md`), ten P1 fixes with regression tests, source health (ADR 0031).
   Fast suite 1965 + 2 failing → 2026 passed; browser + worker 101 → 111 passed.

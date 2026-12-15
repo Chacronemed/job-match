@@ -318,3 +318,18 @@ def test_board_health_names_a_gone_board_a_dead_host_and_an_unreadable_answer():
         ("unavailable", "ConnectError"),
         ("unavailable", "réponse illisible"),
     ]
+
+
+def test_coverage_counts_each_company_once_per_market_and_ats():
+    from job_match.adapters.jobs.ats import AtsBoardSource
+    from job_match.config.schema import AtsBoard
+
+    src = AtsBoardSource([
+        AtsBoard(company="A", ats="greenhouse", slug="a"),
+        AtsBoard(company="A", ats="greenhouse", slug="a-europe"),
+        AtsBoard(company="B", ats="teamtailor", slug="jobs.b.be", country="BE"),
+        AtsBoard(company="C", ats="workable", slug="c", country="UK"),
+        AtsBoard(company="D", ats="lever", slug="d"),
+    ])
+    assert src.coverage == {"BE": {"teamtailor": 1}, "FR": {"greenhouse": 1, "lever": 1},
+                            "UK": {"workable": 1}}

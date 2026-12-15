@@ -364,6 +364,9 @@ table.data.jobs tr.details td { display: block; padding: 0 17px 16px 17px; borde
 .badge-ai.ai-tenter { color: var(--amber-11); background: var(--amber-3); }
 .badge-ai.ai-hors_sujet, .badge-bad { color: var(--red-11); background: var(--red-3); }
 .badge-reprocess { color: var(--accent-ink); background: var(--accent-soft); }
+/* Market (ADR 0032): the flags read on their own; « Remote UK-EU » in the accent, « À vérifier » amber. */
+.badge-market.market-remote { color: var(--accent-ink); background: var(--accent-soft); }
+.badge-verify { color: var(--amber-11); background: var(--amber-3); }
 /* Exécutions: a source read as down (ADR 0027), one quiet amber line per source on the run card. */
 .run-outage { margin: 8px 0 0; padding: 7px 10px; border-radius: var(--r); background: var(--amber-3); color: var(--amber-11); border: 1px solid rgba(255, 197, 61, 0.2); font-size: var(--fs-sm); }
 .run-outage b { color: inherit; }
@@ -832,9 +835,9 @@ table.data.leads tr.details td { height: auto; white-space: normal; max-width: n
 .seg-eligible > i { display: block; height: 100%; background: var(--green-9); }
 .seg-stretch { background: var(--amber-9); }
 .run-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-.run-stats b, .run-reasons b, .run-sources b, .run-companies b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.run-stats b, .run-reasons b, .run-sources b, .run-companies b, .run-markets b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .run-ai .run-stats { margin-top: 4px; }
-.run-reasons, .run-sources, .run-companies { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.run-reasons, .run-sources, .run-companies, .run-markets { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .run-sources { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .run-companies summary { cursor: pointer; }
 .run-companies ul { margin: 4px 0 0; padding: 0; list-style: none; columns: 2 220px; column-gap: 18px; }

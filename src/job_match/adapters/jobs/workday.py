@@ -75,43 +75,56 @@ def failure_reason(resp: httpx.Response) -> str:
 
 # ---------------------------------------------------------------------- facets
 
-def country_facet(facets: Any) -> tuple[str, str | None] | None:
-    """(facet parameter, France value id or None) of the first country facet, nested
-    groups included (`locationMainGroup` → `locationCountry`); None without one."""
+# The country facet's descriptor for each market a board is read for (ADR 0032).
+MARKET_COUNTRIES: dict[str, tuple[str, ...]] = {
+    "FR": (COUNTRY,), "BE": ("belgium", "belgique"), "UK": ("united kingdom", "uk"),
+}
+
+
+def country_facet(facets: Any, market: str = "FR") -> tuple[str, str | None] | None:
+    """(facet parameter, the market's country value id or None) of the first country facet,
+    nested groups included (`locationMainGroup` → `locationCountry`); None without one."""
+    names = MARKET_COUNTRIES.get(market, (COUNTRY,))
     for facet in facets or []:
         if not isinstance(facet, dict):
             continue
         values = facet.get("values") or []
         if values and isinstance(values[0], dict) and "facetParameter" in values[0]:
-            found = country_facet(values)
+            found = country_facet(values, market)
             if found is not None:
                 return found
             continue
         param = str(facet.get("facetParameter") or "")
         if "country" not in param.lower():
             continue
-        france = next((v.get("id") for v in values if isinstance(v, dict)
-                       and str(v.get("descriptor") or "").strip().lower() == COUNTRY
-                       and v.get("id")), None)
-        return param, (str(france) if france else None)
+        value = next((v.get("id") for v in values if isinstance(v, dict)
+                      and str(v.get("descriptor") or "").strip().lower() in names
+                      and v.get("id")), None)
+        return param, (str(value) if value else None)
     return None
 
 
-def france_facet(facets: Any) -> tuple[str, list[str]] | None:
-    """(facet parameter, the value ids that mean France), or None when the board cannot
-    be filtered. The country facet when there is one; else the `locations` facet, keeping
-    the places `french_location` reads as French (Euronext lists cities only: "Paris").
-    An empty list is a facet without any French value: no French posting."""
-    country = country_facet(facets)
+def france_facet(facets: Any, market: str = "FR") -> tuple[str, list[str]] | None:
+    """(facet parameter, the value ids that mean the market's country), or None when the
+    board cannot be filtered. The country facet when there is one; else the `locations`
+    facet, keeping the places read as that country (`french_location` for France: Euronext
+    lists cities only, "Paris"). An empty list is a facet without any value of the country:
+    no posting there."""
+    country = country_facet(facets, market)
     if country is not None:
         param, value = country
         return param, ([value] if value else [])
     places = facet_values(facets, "locations")
     if places is None:
         return None
+    if market == "FR":
+        keep = lambda name: french_location(name) is True  # noqa: E731
+    else:
+        from job_match.normalization.countries import country_of
+        keep = lambda name: country_of(name) == market  # noqa: E731
     return "locations", [
         str(v["id"]) for v in places if isinstance(v, dict) and v.get("id")
-        and french_location(str(v.get("descriptor") or "")) is True
+        and keep(str(v.get("descriptor") or ""))
     ]
 
 

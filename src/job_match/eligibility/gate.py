@@ -1,4 +1,4 @@
-from job_match.config.schema import Profile, RelevanceConfig, Settings
+from job_match.config.schema import GeographyConfig, Profile, RelevanceConfig, Settings
 from job_match.domain.models import (
     ContractType,
     EligibilityResult,
@@ -8,6 +8,7 @@ from job_match.domain.models import (
     Job,
     RejectionReason,
 )
+from job_match.eligibility import remote as remote_rule
 from job_match.eligibility.reserved import (
     end_client,
     recruiter_note,
@@ -15,6 +16,7 @@ from job_match.eligibility.reserved import (
     rqth_reserved,
 )
 from job_match.experience.parser import infer_seniority
+from job_match.normalization.countries import BE, EUROPE, OTHER, UK, belgium_accepts, country_of
 from job_match.normalization.location import (
     departments_for,
     french_location,
@@ -156,8 +158,18 @@ def evaluate(
 
     # 3. Location. Always checked: with a national scope there is no department list to
     # opt in with, and a foreign offer would otherwise sail through. The source matters,
-    # because what "unreadable" means depends on who sent the job.
-    if not location_allowed(job.location, profile, source=job.source):
+    # because what "unreadable" means depends on who sent the job. A job located in the UK
+    # or Europe-wide is decided by the remote rule (ADR 0032): fully remote and open to a
+    # France-based candidate, or rejected (REMOTE_UK_ONLY when it says the UK only).
+    geography = settings.geography if settings else GeographyConfig()
+    remote = None
+    if remote_rule.applies(job.location) and geography.remote_uk_europe:
+        remote = remote_rule.assess(job)
+        if remote is not None and remote.verdict == remote_rule.NOT_REMOTE:
+            reasons.append(RejectionReason.LOCATION)
+        elif remote is not None and remote.verdict == remote_rule.UK_ONLY:
+            reasons.append(RejectionReason.REMOTE_UK_ONLY)
+    elif not location_allowed(job.location, profile, source=job.source, geography=geography):
         reasons.append(RejectionReason.LOCATION)
 
     # A job in the band that fails another gate is rejected, not stretch.
@@ -172,6 +184,8 @@ def evaluate(
         rqth_recruiter=recruiter,
         end_client=client,
         occupation_code=rejected_code,
+        remote=remote.verdict if remote is not None else None,
+        remote_evidence=remote.evidence if remote is not None else None,
     )
 
 
@@ -202,7 +216,10 @@ def _required(
 FRANCE_TRAVAIL = "france_travail"  # the one source whose index is French by construction
 
 
-def location_allowed(location: str, profile: Profile, *, source: str = "") -> bool:
+def location_allowed(
+    location: str, profile: Profile, *, source: str = "",
+    geography: GeographyConfig | None = None,
+) -> bool:
     """Accept remote, a configured city name, and whatever the search scope covers.
 
     The scope is `profile.ft_search.departments`, the parsed form of the profile's single
@@ -221,11 +238,21 @@ def location_allowed(location: str, profile: Profile, *, source: str = "") -> bo
 
     Source-independent by design: France Travail sends "92 - Nanterre", Jooble and Adzuna
     send "Nanterre" or "Ile-de-France", and `departments_for` resolves all three.
+
+    Beyond France (ADR 0032, `geography`): a Belgian location passes when it is one of the
+    targeted places (`belgium_accepts`); a UK or Europe-wide one is the remote rule's
+    (`evaluate`), here it is abroad; any other foreign place is rejected even when it says
+    "remote" ("Remote, US").
     """
     job_loc = normalize_location(location)
-    if "remote" in job_loc or "teletravail" in job_loc:
-        return True
     if any(normalize_location(loc) in job_loc for loc in profile.filters.locations):
+        return True
+    country = country_of(location)
+    if country == BE:
+        return belgium_accepts(location, (geography or GeographyConfig()).belgium)
+    if country in (UK, EUROPE, OTHER):
+        return False
+    if "remote" in job_loc or "teletravail" in job_loc:
         return True
 
     if source == FRANCE_TRAVAIL:

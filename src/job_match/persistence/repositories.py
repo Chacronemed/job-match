@@ -936,6 +936,8 @@ class RunRepository:
                         "by_company": summary.by_company,
                         "workday_boards": summary.workday_boards,
                         "workday_blocked": summary.workday_blocked,
+                        "coverage": summary.coverage,
+                        "by_market": summary.by_market,
                         "queries": summary.queries,
                         "by_area": summary.by_area,
                         "by_department": summary.by_department,

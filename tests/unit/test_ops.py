@@ -361,3 +361,20 @@ def test_jobs_markdown_says_the_health_of_each_source_and_names_the_boards_down(
     assert "  - ⚠️ Beta `lever:beta` : Indisponible (HTTP 503)" in text
     assert "Alpha" not in text  # a board that answered is not listed
     assert "Santé des sources" not in jobs_markdown(RunSummary(pipeline="jobs"), 1.0)
+
+
+def test_jobs_markdown_shows_the_coverage_per_market():
+    from job_match.ops.summary import jobs_markdown
+
+    summary = RunSummary(
+        pipeline="jobs", fetched=11,
+        coverage={"FR": {"workday": 3, "greenhouse": 5}, "UK": {"workable": 1}},
+        by_market={"FR": {"fetched": 8, "eligible": 3, "to_verify": 0},
+                   "UK_EU": {"fetched": 3, "eligible": 1, "to_verify": 1}})
+    md = jobs_markdown(summary, 12.0)
+    assert "**Couverture**" in md
+    assert "- 🇫🇷 France : 8 entreprise(s) (greenhouse 5, workday 3)" in md
+    assert "- Remote UK-EU : 1 entreprise(s) (workable 1)" in md
+    assert "| 🇫🇷 France | 8 | 3 |  |" in md
+    assert "| Royaume-Uni / Europe | 3 | 1 | 1 |" in md
+    assert "Couverture" not in jobs_markdown(RunSummary(pipeline="jobs"), 1.0)

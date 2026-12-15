@@ -162,6 +162,25 @@ def main() -> None:
     detect_p.add_argument("--report", metavar="PATH", type=Path,
                           help="Also write the Markdown report to this file")
 
+    discover_p = sub.add_parser(
+        "discover-ats",
+        help="Find the public feed of each unverified target company; write proposals",
+    )
+    discover_p.add_argument("--only", metavar="NAME", action="append",
+                            help="Only this company (repeatable; case-insensitive)")
+    discover_p.add_argument("--country", choices=("FR", "BE", "UK"), action="append",
+                            help="Only the companies of this market (repeatable)")
+    discover_p.add_argument("--all", action="store_true",
+                            help="Also re-check verified companies and those with a board")
+    discover_p.add_argument("--limit", type=int, metavar="N",
+                            help="At most N companies this run")
+    discover_p.add_argument("--delay", type=float, default=2.0, metavar="SECONDS",
+                            help="Pause between two requests, whatever the host (default 2)")
+    discover_p.add_argument("--out", metavar="PATH", type=Path,
+                            help="Proposals file (default config/ats_proposals.yaml)")
+    discover_p.add_argument("--report", metavar="PATH", type=Path,
+                            help="Also write the Markdown report to this file")
+
     tracking_p = sub.add_parser("tracking", help="Application tracking mirror (D1 -> jobs DB)")
     tracking_sub = tracking_p.add_subparsers(dest="tracking_command", metavar="SUBCOMMAND")
     timp_p = tracking_sub.add_parser(
@@ -246,6 +265,8 @@ def main() -> None:
         else:
             ops_p.print_help()
             sys.exit(1)
+    elif args.command == "discover-ats":
+        _cmd_discover_ats(args)
     elif args.command == "companies":
         if args.companies_command == "detect":
             _cmd_companies_detect(args)
@@ -820,6 +841,68 @@ def _cmd_companies_detect(args: argparse.Namespace) -> None:
         print(f"Written: {args.out}", file=sys.stderr)
 
 
+def _cmd_discover_ats(args: argparse.Namespace) -> None:
+    """`job-match discover-ats` (ADR 0032): the public feed of each target company not
+    verified yet, as proposals in config/ats_proposals.yaml. Slow on purpose (robots.txt
+    first, one request every `--delay` seconds); nothing is read by a source until a
+    proposal is copied by hand into config/ats_boards.yaml."""
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s %(message)s")
+    _quiet_http_logs()
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
+    from job_match.companies.discover import (
+        Discoverer,
+        discover_all,
+        mark_configured,
+        to_check,
+    )
+    from job_match.companies.proposals import render, write_proposals
+    from job_match.config.loader import ConfigError, load_ats_boards, load_companies
+
+    try:
+        every = load_companies(_config_dir() / "companies.yaml")
+        boards = load_ats_boards(_config_dir() / "ats_boards.yaml")
+    except ConfigError as exc:
+        print(f"config: {exc}", file=sys.stderr)
+        sys.exit(1)
+    companies = to_check(every, [b.company for b in boards], everything=args.all)
+    skipped = len(every) - len(companies)
+    if args.only:
+        wanted = {n.casefold() for n in args.only}
+        companies = [c for c in every if c.name.casefold() in wanted]
+    if args.country:
+        companies = [c for c in companies if c.country in args.country]
+    if args.limit:
+        companies = companies[:args.limit]
+    if not companies:
+        print("No company to check.")
+        return
+
+    def progress(i: int, found) -> None:
+        print(f"[{i}/{len(companies)}] {found.company}: {found.status} "
+              f"{found.ats or found.platform or ''}", file=sys.stderr)
+
+    discoverer = Discoverer(delay=max(args.delay, 0.5))
+    try:
+        results = discover_all(companies, discoverer, progress=progress)
+    finally:
+        discoverer.close()
+    mark_configured(results, [(b.company, b.ats, b.slug) for b in boards])
+    report = render(results, skipped=skipped, requests=discoverer.total_requests)
+    print(report)
+    if args.report:
+        args.report.write_text(report, encoding="utf-8")
+    out = args.out or _config_dir() / "ats_proposals.yaml"
+    partial = bool(args.only or args.country or args.limit)
+    write_proposals(results, out, datetime.now().astimezone(),
+                    merge_into=[c.name for c in every] if partial else None)
+    print(f"Written: {out}", file=sys.stderr)
+
+
 def _cmd_check_sources(args: argparse.Namespace) -> None:
     """`job-match ops check-sources`: alert on a source silent for N runs, and on a source
     the last run read as down (ADR 0027, once a day per source). Exit 0 always."""
@@ -1285,6 +1368,16 @@ def _print_summary(summary: RunSummary, *, dry_run: bool = False) -> None:
                 f" · {int(b.get('calls') or 0)} calls, {int(b.get('listed') or 0)} listed,"
                 f" {int(b.get('fetched') or 0)} read"
             )
+    if summary.coverage:
+        print("  coverage (companies with a board, per market and ATS):")
+        for country, per_ats in summary.coverage.items():
+            detail = ", ".join(f"{ats} {n}" for ats, n in per_ats.items())
+            print(f"    {country:<6} {sum(per_ats.values()):>4}  ({detail})")
+    if summary.by_market:
+        print("  per market (fetched / eligible / remote to verify):")
+        for market, c in summary.by_market.items():
+            print(f"    {market:<8} {c.get('fetched', 0):>5} / {c.get('eligible', 0):>4}"
+                  f" / {c.get('to_verify', 0):>4}")
     if summary.by_source:
         print("  per source (fetched / eligible / duplicates / api calls):")
         for name in sorted(summary.by_source):

@@ -46,6 +46,7 @@ class TestEnums:
             RejectionReason.NOT_RELEVANT,
             RejectionReason.RESERVED_RQTH,
             RejectionReason.ROME,
+            RejectionReason.REMOTE_UK_ONLY,
         }
 
     def test_workplace_type_members(self):

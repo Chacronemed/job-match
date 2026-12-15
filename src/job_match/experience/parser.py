@@ -28,50 +28,59 @@ _FALSE_POSITIVE_RE = re.compile(
 # to read as the range "5 - 2 ans". The digits go, the word stays.
 _DEGREE_RE = re.compile(r"\bbac\s*\+\s*\d(?:/\d)?", re.IGNORECASE)
 
-# Ambiguous phrases — checked only when no numeric match is found
+# Ambiguous phrases — checked only when no numeric match is found. Dutch too (ADR 0032):
+# « eerste ervaring », « ruime ervaring » say experience matters and give no number.
 _AMBIGUOUS_RE = re.compile(
     r"\b(?:premi[eè]re?\s+exp[eé]rience|premier\s+emploi|d[eé]butant"
     r"|junior|entry[\s-]level"
     r"|solid\s+experience|significant\s+experience"
-    r"|proven\s+experience|extensive\s+experience)\b",
+    r"|proven\s+experience|extensive\s+experience"
+    r"|eerste\s+(?:werk)?ervaring|ruime\s+(?:werk)?ervaring|relevante\s+(?:werk)?ervaring"
+    r"|aantoonbare\s+(?:werk)?ervaring|grondige\s+ervaring)\b",
     re.IGNORECASE,
 )
 
 # Unit after the number. The trailing \b keeps "Un anglais" from reading as "un an".
 # "années" only counts after a qualifier (au moins, range, jusqu'à) or, in the plain
 # form, before "d'expérience": "deux années consécutives" is not a requirement.
-_UNIT = r"(?:ans?|ann[ée]es?|years?)\b"
+# Dutch "jaar" / "jaren" and the English "yrs" (ADR 0032: Belgian and British offers).
+_UNIT = r"(?:ans?|ann[ée]es?|years?|yrs?|jaar|jaren)\b"
 
 # Range: "2 à 5 ans", "2-5 years", "2 to 5 years", and the spellings postings really use:
 # an unaccented "a", an en or em dash, "2 ou 3 ans", "entre 2 et 5 ans". Unread, each of
 # these left only its upper bound to the plain pattern: "entre 2 et 5 ans" asked for 5.
 _RANGE_RE = re.compile(
-    r"(?:" + _NC + r"\s*(?:à|a|to|ou|-|–|—)\s*" + _NC
-    + r"|\bentre\s+" + _NC + r"\s+et\s+" + _NC + r")\s*" + _UNIT,
+    r"(?:" + _NC + r"\s*(?:à|a|to|ou|or|tot|-|–|—)\s*" + _NC
+    + r"|\b(?:entre|between|tussen)\s+" + _NC + r"\s+(?:et|and|en)\s+" + _NC + r")\s*" + _UNIT,
     re.IGNORECASE,
 )
 
-# Explicit minimum: "au moins 3 ans", "at least 3 years", "minimum 3 years"
+# Explicit minimum: "au moins 3 ans", "at least 3 years", "minimum 3 years", "a minimum of
+# 3 years", "minimaal 3 jaar", "minstens 3 jaar", "ten minste 3 jaar"
 _MIN_EXPLICIT_RE = re.compile(
-    r"(?:au\s+moins|minimum|au\s+minimum|at\s+least)\s+" + _NC + r"\s*" + _UNIT,
+    r"(?:au\s+moins|minimum(?:\s+of)?|au\s+minimum|at\s+least|minimaal|minstens"
+    r"|ten\s+minste)\s+" + _NC + r"\s*" + _UNIT,
     re.IGNORECASE,
 )
 
 # Plus notation: "3+ ans", "3+ years"
 _MIN_PLUS_RE = re.compile(r"(" + _D + r")\s*\+\s*" + _UNIT, re.IGNORECASE)
 
-# Plain: "3 ans d'expérience", "3 years of experience", "deux ans d'expérience"
+# Plain: "3 ans d'expérience", "3 years of experience", "deux ans d'expérience",
+# "3 jaar ervaring", "3 jaren werkervaring"
 # NOTE: numbers at positions claimed by other patterns are skipped in parse()
 _PLAIN_RE = re.compile(
-    _NC + r"\s+(?:(?:ans?|years?)\b"
-    r"(?:\s+(?:d[''']?expérience|of\s+experience|expérience|experience))?"
+    _NC + r"\s+(?:(?:ans?|years?|yrs?|jaar|jaren)\b"
+    r"(?:\s+(?:d[''']?expérience|of\s+experience|expérience|experience|(?:werk)?ervaring))?"
     r"|ann[ée]es?\s+d[''']?\s*expérience)",
     re.IGNORECASE,
 )
 
-# Maximum: "jusqu'à 2 ans", "up to 2 years", "moins de 2 ans", "less than 2 years"
+# Maximum: "jusqu'à 2 ans", "up to 2 years", "moins de 2 ans", "less than 2 years",
+# "minder dan 2 jaar", "maximaal 2 jaar"
 _MAX_RE = re.compile(
-    r"(?:jusqu[''']à|up\s+to|moins\s+de|less\s+than)\s+" + _NC + r"\s*" + _UNIT,
+    r"(?:jusqu[''']à|up\s+to|moins\s+de|less\s+than|minder\s+dan|maximaal)\s+"
+    + _NC + r"\s*" + _UNIT,
     re.IGNORECASE,
 )
 

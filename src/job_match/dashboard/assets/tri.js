@@ -171,6 +171,7 @@
       badges.push(el("span", { class: "badge badge-ai" + (aiBand ? " ai-" + aiBand.key : ""), title: aiBand ? "Selon l’IA : " + aiBand.label : "Selon l’IA", text: "IA " + verdict.score }));
     }
     if (item.isNew) badges.push(el("span", { class: "badge badge-new", text: "Nouveau" }));
+    JM.marketBadges(j).forEach(function (b) { badges.push(b); });
     if (j.postings) badges.push(el("span", { class: "badge", text: j.departments.length + " départements" }));
     body.appendChild(el("div", { class: "tcard-top" }, [
       el("span", { class: "score-big band-" + (known ? bd.key : "low"), "aria-label": known ? "Score " + j.score + " sur 100" : "Score inconnu" }, [

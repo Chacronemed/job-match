@@ -61,6 +61,7 @@ def jobs_markdown(summary: RunSummary, elapsed_s: float) -> str:
         for o in summary.outages:
             lines.append(f"⚠️ **{banner(SourceOutage.from_dict(o))}**")
     lines += health_markdown(summary.health)
+    lines += coverage_markdown(summary.coverage, summary.by_market)
     lines += workday_markdown(summary.workday_boards)
     lines += [
         "",
@@ -124,6 +125,31 @@ def health_markdown(health: list[dict]) -> list[str]:
             f"  - ⚠️ {e.get('label')} `{e.get('board')}` : "
             f"{HEALTH_TEXT.get(status, status or '?')}{reason}"
         )
+    return lines
+
+
+MARKET_TEXT = {"FR": "🇫🇷 France", "BE": "🇧🇪 Belgique", "UK_EU": "Royaume-Uni / Europe",
+               "UK": "Remote UK-EU", "OTHER": "autre pays", "UNKNOWN": "lieu illisible"}
+
+
+def coverage_markdown(coverage: dict[str, dict[str, int]],
+                      by_market: dict[str, dict[str, int]]) -> list[str]:
+    """Coverage (ADR 0032): companies with a board per market and ATS, then what each market
+    gave this run (fetched / eligible, and the remote offers to verify). Aggregates only."""
+    if not coverage and not by_market:
+        return []
+    lines = ["", "**Couverture**", ""]
+    for country, per_ats in coverage.items():
+        total = sum(per_ats.values())
+        detail = ", ".join(f"{ats} {n}" for ats, n in sorted(per_ats.items(),
+                                                             key=lambda kv: (-kv[1], kv[0])))
+        lines.append(f"- {MARKET_TEXT.get(country, country)} : {total} entreprise(s) "
+                     f"({detail})")
+    if by_market:
+        lines += ["", "| Marché | Récupérées | Éligibles | À vérifier |", "|---|---:|---:|---:|"]
+        for market, c in by_market.items():
+            lines.append(f"| {MARKET_TEXT.get(market, market)} | {c.get('fetched', 0)} | "
+                         f"{c.get('eligible', 0)} | {c.get('to_verify', 0) or ''} |")
     return lines
 
 

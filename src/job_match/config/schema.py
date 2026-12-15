@@ -66,11 +66,19 @@ class AtsBoard:
     """One company career board behind a public ATS JSON endpoint (config/ats_boards.yaml)."""
 
     company: str
-    ats: str   # greenhouse | lever | ashby | smartrecruiters | workday | talentsoft
+    ats: str   # greenhouse | lever | ashby | smartrecruiters | workday | talentsoft |
+    #            teamtailor | recruitee | workable | personio | jsonld
     slug: str  # the board's identifier in the ATS URL; Workday: <host>/<tenant>/<site>;
-    #            Talentsoft: the career site's host
-    max_postings: int | None = None  # Workday / SmartRecruiters: listing cap (None = 100)
+    #            Talentsoft, Teamtailor, JSON-LD: the career site's host
+    max_postings: int | None = None  # paged boards: listing cap (None = 100)
     frequency_days: int | None = None  # Workday: read every N days (None = the setting's)
+    # The market the board is read for (FR / BE / UK, ADR 0032): the country SmartRecruiters
+    # and Workday are asked for, and the run summary's coverage per country.
+    country: str = "FR"
+    # JSON-LD boards only: the sitemap to read (default: the ones robots.txt names, else
+    # /sitemap.xml) and a regex an offer page's path matches (default: jsonld.OFFER_PATH).
+    sitemap: str | None = None
+    path_filter: str | None = None
 
 
 @dataclass(frozen=True)
@@ -82,6 +90,10 @@ class TargetCompany:
     careers_url: str | None
     ats_guess: str | None
     priority: int | None = None
+    # FR (French sites), BE (Belgian sites), UK (fully remote UK / Europe), ADR 0032.
+    country: str = "FR"
+    # The board is checked and in ats_boards.yaml: `discover-ats` leaves it alone.
+    ats_verified: bool = False
 
 
 @dataclass(frozen=True)
@@ -314,6 +326,21 @@ class OutageGuardConfig:
     board_min_previous: int = 5
 
 
+@dataclass(frozen=True)
+class GeographyConfig:
+    """Beyond France (ADR 0032), `geography` in settings.yaml.
+
+    `belgium`: the Belgian places the location gate keeps, as canonical keys of
+    normalization/countries.py (`belgique` = the whole country, `bruxelles` / `wallonie` /
+    `flandre` = a region, else a city). Empty: Belgium is abroad, as before.
+    `remote_uk_europe`: a job located in the UK or Europe-wide passes when it is fully
+    remote and open to a France-based candidate (eligibility/remote.py); off, every such
+    job is rejected on LOCATION."""
+
+    belgium: tuple[str, ...] = ()
+    remote_uk_europe: bool = True
+
+
 @dataclass
 class ArchiveConfig:
     """Auto-archive of stale « À candidater » applications (ADR 0028). Derived at display
@@ -417,5 +444,6 @@ class Settings:
     raw_payloads: RawPayloadsConfig = field(default_factory=RawPayloadsConfig)
     outage_guard: OutageGuardConfig = field(default_factory=OutageGuardConfig)
     archive: ArchiveConfig = field(default_factory=ArchiveConfig)
+    geography: GeographyConfig = field(default_factory=GeographyConfig)
     ai: AiConfig = field(default_factory=AiConfig)
     documents: DocumentsConfig = field(default_factory=DocumentsConfig)

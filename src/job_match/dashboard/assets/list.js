@@ -71,7 +71,7 @@
 
   /* Where an offer comes from: a national board by name, a company board by its ATS. */
   var SOURCE_TEXT = { france_travail: "France Travail", adzuna: "Adzuna", jooble: "Jooble", ats: "Pages carrière (ATS)" };
-  var ATS_TEXT = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workday: "Workday", smartrecruiters: "SmartRecruiters", talentsoft: "Talentsoft" };
+  var ATS_TEXT = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workday: "Workday", smartrecruiters: "SmartRecruiters", talentsoft: "Talentsoft", teamtailor: "Teamtailor", recruitee: "Recruitee", workable: "Workable", personio: "Personio", jsonld: "site carrière" };
   function sourceText(j) {
     if (j.source === "ats") return ATS_TEXT[j.ats] || j.ats || "ATS";
     return SOURCE_TEXT[j.source] || j.source || "";
@@ -241,11 +241,14 @@
       td.appendChild(monogram(j));
       var line = el("span", { class: "title-text" }, [el("span", { text: j.title || "—", title: j.title || null })]);
       if (statusOfJob(j) !== "to_review") line.appendChild(statusBadge(j));
+      /* Outside France (ADR 0032): the market and « À vérifier » next to the title; a French
+         offer says 🇫🇷 in the line under it. */
+      if (j.market && j.market !== "FR") JM.marketBadges(j).forEach(function (b) { line.appendChild(b); });
       td.appendChild(line);
       /* The quiet facts on one line under the title; the sortable cells stay in the row for the
          sort and the tests, hidden. */
       var age = typeof j.age_days === "number" ? (j.age_days === 0 ? "aujourd’hui" : j.age_days + "\u00a0j") : "";
-      td.appendChild(el("span", { class: "row-meta", "aria-hidden": "true", text: [j.company || "Entreprise non communiquée", cityOf(j), j.contract !== "UNKNOWN" ? j.contract : "", sourceText(j), age].filter(Boolean).join(" · ") }));
+      td.appendChild(el("span", { class: "row-meta", "aria-hidden": "true", text: [j.company || "Entreprise non communiquée", (!j.market || j.market === "FR" ? "🇫🇷 " : "") + cityOf(j), j.contract !== "UNKNOWN" ? j.contract : "", sourceText(j), age].filter(Boolean).join(" · ") }));
       return td;
     },
     company: function (j) {

@@ -213,3 +213,29 @@ def test_runs_show_the_source_down_and_its_closure_counters(open_dashboard, job_
     # the card before it (no outage) has neither the banner nor the counters
     assert page.locator("#runs-list .run-outage").count() == 1
     assert errors == []
+
+
+def test_runs_show_the_markets_and_the_coverage(open_dashboard, job_keys):
+    """ADR 0032: fetched / eligible per market, then the companies per market and ATS."""
+    page, errors = open_dashboard(_api(job_keys), hash_="#executions")
+    page.wait_for_selector("#runs-list .run-markets")
+    markets = page.locator("#runs-list .run-markets").first
+    assert markets.locator(".run-market").all_inner_texts() == [
+        "🇫🇷 France\xa080 récupérées, 18 éligibles",
+        "🇧🇪 Belgique\xa06 récupérées, 1 éligibles",
+        "Royaume-Uni / Europe\xa09 récupérées, 1 éligibles dont 1 à vérifier"]
+    box = page.locator("#runs-list .run-coverage-boards").first
+    assert box.locator("summary").inner_text() == (
+        "Couverture : 6 entreprises avec une page carrière lue")
+    box.locator("summary").click()
+    assert box.locator("li").all_inner_texts() == [
+        "🇫🇷 France : 5 — Workday 3, Greenhouse 2", "🇧🇪 Belgique : 1 — Teamtailor 1"]
+    assert errors == []
+
+
+def test_the_coverage_lines_fit_a_phone(open_dashboard, job_keys):
+    page, errors = open_dashboard(_api(job_keys), hash_="#executions", viewport=(390, 844))
+    page.wait_for_selector("#runs-list .run-markets")
+    page.locator("#runs-list .run-coverage-boards summary").first.click()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert errors == []

@@ -57,6 +57,9 @@ class RejectionReason(StrEnum):
     # (France Travail's ROME code, `eligibility.rome_codes`).
     ROME = "ROME"
     RESERVED_RQTH = "RESERVED_RQTH"  # reserved for RQTH / BOETH holders
+    # A fully remote job located in the UK that requires living there or the right to work
+    # there (eligibility/remote.py, ADR 0032): not open to a France-based candidate.
+    REMOTE_UK_ONLY = "REMOTE_UK_ONLY"
 
 
 class WorkplaceType(StrEnum):
@@ -115,6 +118,10 @@ class EligibilityResult:
     end_client: str | None = None
     # The occupation code that got the offer rejected with ROME (None otherwise).
     occupation_code: str | None = None
+    # A job located in the UK or Europe-wide (eligibility/remote.py): open / uk_only /
+    # to_verify / not_remote, and the sentence that decided; None for any other job.
+    remote: str | None = None
+    remote_evidence: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -418,6 +425,12 @@ class RunSummary:
     # the blocked ones: each stopped at once, never retried, never worked around.
     workday_boards: list[dict] = field(default_factory=list)
     workday_blocked: int = 0
+    # Coverage (ADR 0032). `coverage`: market (FR / BE / UK) → ATS → companies with a
+    # configured board. `by_market`: market of each fetched offer, by its own location
+    # (FR / BE / UK_EU / OTHER / UNKNOWN) → {fetched, eligible, to_verify}; `to_verify`
+    # counts the eligible remote UK / Europe offers that do not say France is fine.
+    coverage: dict[str, dict[str, int]] = field(default_factory=dict)
+    by_market: dict[str, dict[str, int]] = field(default_factory=dict)
     by_area: dict[str, int] = field(default_factory=dict)  # queried area → fetched
     # Where the offers actually are, parsed from each offer's own location: the only
     # geographic breakdown left once the search is national and by_area is just "all".
