@@ -211,3 +211,21 @@ def test_the_proposals_file_is_not_a_boards_file():
     """Proposals are never read: ats_boards.yaml stays the only list a source reads."""
     assert not Path("config/ats_boards.yaml").read_text(encoding="utf-8").count(
         "status: proposed")
+
+
+def test_a_board_already_read_under_another_name_is_not_proposed_twice(tmp_path):
+    from job_match.companies.discover import CONFIGURED, mark_configured
+    from job_match.companies.proposals import load_proposals
+
+    results = [Proposal("Exemple Cloud", "FR", status=PROPOSED, ats="lever", identifier="Exemple"),
+               Proposal("Autre", "BE", status=PROPOSED, ats="recruitee", identifier="autre")]
+    mark_configured(results, [("Exemple", "lever", "exemple")])
+    assert [p.status for p in results] == [CONFIGURED, PROPOSED]
+    assert results[0].board_line() is None
+    assert "| Exemple Cloud | 🇫🇷 FR | Lever | `Exemple` | — | déjà lu |" in render(results)
+    out = tmp_path / "p.yaml"
+    write_proposals(results, out, datetime(2026, 12, 15).astimezone())
+    back = load_proposals(out)
+    assert [(p.company, p.status, p.ats, p.identifier) for p in back] == [
+        ("Exemple Cloud", "already_read", "lever", "Exemple"),
+        ("Autre", "proposed", "recruitee", "autre")]

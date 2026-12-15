@@ -854,7 +854,12 @@ def _cmd_discover_ats(args: argparse.Namespace) -> None:
         except (AttributeError, ValueError):
             pass
 
-    from job_match.companies.discover import Discoverer, discover_all, to_check
+    from job_match.companies.discover import (
+        Discoverer,
+        discover_all,
+        mark_configured,
+        to_check,
+    )
     from job_match.companies.proposals import render, write_proposals
     from job_match.config.loader import ConfigError, load_ats_boards, load_companies
 
@@ -886,6 +891,7 @@ def _cmd_discover_ats(args: argparse.Namespace) -> None:
         results = discover_all(companies, discoverer, progress=progress)
     finally:
         discoverer.close()
+    mark_configured(results, [(b.company, b.ats, b.slug) for b in boards])
     report = render(results, skipped=skipped, requests=discoverer.total_requests)
     print(report)
     if args.report:

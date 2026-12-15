@@ -8,6 +8,7 @@ import yaml
 
 from job_match.companies.discover import (
     BLOCKED,
+    CONFIGURED,
     CUSTOM,
     NO_FEED,
     NOT_FOUND,
@@ -16,8 +17,8 @@ from job_match.companies.discover import (
     Proposal,
 )
 
-STATUS_TEXT = {PROPOSED: "proposé", BLOCKED: "bloqué", NO_FEED: "sans flux public",
-               CUSTOM: "site maison", NOT_FOUND: "introuvable"}
+STATUS_TEXT = {PROPOSED: "proposé", CONFIGURED: "déjà lu", BLOCKED: "bloqué",
+               NO_FEED: "sans flux public", CUSTOM: "site maison", NOT_FOUND: "introuvable"}
 ATS_TEXT = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby",
             "smartrecruiters": "SmartRecruiters", "workday": "Workday",
             "talentsoft": "Talentsoft", "teamtailor": "Teamtailor", "recruitee": "Recruitee",
@@ -63,13 +64,26 @@ def render(results: Sequence[Proposal], *, skipped: int = 0, requests: int | Non
         lines.append(f"| {_cell(p.company)} | {COUNTRY_TEXT.get(p.country, p.country)} | "
                      f"{_cell(_detected(p))} | {ident} | {_cell(p.postings)} | "
                      f"{STATUS_TEXT.get(p.status, p.status)} |")
-    notes = [p for p in results if p.status != PROPOSED and p.notes]
+    notes = [p for p in results if p.status not in (PROPOSED, CONFIGURED) and p.notes]
     if notes:
         lines += ["", "<details><summary>Essais sans résultat</summary>", ""]
         for p in sorted(notes, key=lambda p: p.company.casefold()):
             lines.append(f"- {_cell(p.company)} : {_cell('; '.join(p.notes[:4]))}")
         lines += ["", "</details>"]
     return "\n".join(lines) + "\n"
+
+
+def load_proposals(path: Path) -> list[Proposal]:
+    """The proposals file back as `Proposal`s (to re-render or re-mark it)."""
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    out = []
+    for e in raw.get("companies") or []:
+        if isinstance(e, dict) and e.get("name"):
+            out.append(Proposal(str(e["name"]), str(e.get("country") or "FR"),
+                                status=str(e.get("status") or NOT_FOUND), ats=e.get("ats"),
+                                identifier=e.get("id"), postings=e.get("postings"),
+                                platform=e.get("platform")))
+    return out
 
 
 def write_proposals(results: Sequence[Proposal], path: Path, checked_at: datetime,
@@ -107,4 +121,4 @@ def write_proposals(results: Sequence[Proposal], path: Path, checked_at: datetim
     path.write_text(header + body, encoding="utf-8", newline="\n")
 
 
-__all__ = ["render", "write_proposals"]
+__all__ = ["load_proposals", "render", "write_proposals"]

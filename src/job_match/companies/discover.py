@@ -43,7 +43,8 @@ logger = logging.getLogger(__name__)
 
 PROPOSED, NO_FEED, CUSTOM, BLOCKED, NOT_FOUND = (
     "proposed", "no_public_feed", "custom", "blocked", "not_found")
-STATUSES = (PROPOSED, BLOCKED, NO_FEED, CUSTOM, NOT_FOUND)
+CONFIGURED = "already_read"  # the board found is already in ats_boards.yaml, under a name
+STATUSES = (PROPOSED, CONFIGURED, BLOCKED, NO_FEED, CUSTOM, NOT_FOUND)
 FEED_ATS = ("teamtailor", "recruitee", "workable", "personio", "talentsoft", "jsonld")
 DEFAULT_DELAY = 2.0
 MAX_PROBES = 6
@@ -341,6 +342,19 @@ def to_check(companies: Iterable[TargetCompany], configured: Iterable[str], *,
     return [c for c in companies if not c.ats_verified and c.name.casefold() not in known]
 
 
+def mark_configured(results: Iterable[Proposal],
+                    boards: Iterable[tuple[str, str, str]]) -> None:
+    """A proposal whose board is already read (`(company, ats, slug)` of ats_boards.yaml),
+    under another company name (a group's shared board), is not proposed twice."""
+    read = {(ats, slug.casefold()): company for company, ats, slug in boards}
+    for p in results:
+        if p.status == PROPOSED and p.ats and p.identifier:
+            owner = read.get((p.ats, p.identifier.casefold()))
+            if owner is not None:
+                p.status = CONFIGURED
+                p.notes.append(f"board déjà lu pour {owner}")
+
+
 def discover_all(companies: Iterable[TargetCompany], discoverer: Discoverer,
                  progress: Callable[[int, Proposal], None] | None = None) -> list[Proposal]:
     results = []
@@ -353,6 +367,6 @@ def discover_all(companies: Iterable[TargetCompany], discoverer: Discoverer,
     return results
 
 
-__all__ = ["BLOCKED", "CUSTOM", "DEFAULT_DELAY", "NOT_FOUND", "NO_FEED", "PROPOSED",
-           "STATUSES", "Discoverer", "Proposal", "discover_all", "host_candidates",
-           "platforms_in", "to_check"]
+__all__ = ["BLOCKED", "CONFIGURED", "CUSTOM", "DEFAULT_DELAY", "NOT_FOUND", "NO_FEED",
+           "PROPOSED", "STATUSES", "Discoverer", "Proposal", "discover_all", "host_candidates",
+           "mark_configured", "platforms_in", "to_check"]
