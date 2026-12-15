@@ -60,6 +60,11 @@ def test_host_candidates_read_the_feed_ats_links():
                      ("personio", "exemple-gmbh"), ("workable", "exemple-remote")]
 
 
+
+def test_the_recruitee_statistics_script_is_no_board():
+    text = '<script src="https://careers-analytics.recruitee.com/v1.js"></script>'
+    assert host_candidates(text, "page") == []
+
 def test_to_check_skips_verified_companies_and_configured_boards():
     companies = [_co("A"), _co("B", verified=True), _co("C")]
     assert [c.name for c in to_check(companies, ["c"])] == ["A"]

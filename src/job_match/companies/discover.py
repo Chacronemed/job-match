@@ -62,7 +62,9 @@ _HOST_LINKS: tuple[tuple[str, re.Pattern[str]], ...] = (
         rf"apply\.workable\.com/(?:api/v\d/widget/accounts/)?(?!j/|api/)({_ID})", re.I)),
     ("workable", re.compile(rf"www\.workable\.com/api/accounts/({_ID})", re.I)),
 )
-_NOT_AN_ID = detect._NOT_AN_ID | {"www", "app", "assets", "cdn", "j", "careers-page"}
+# careers-analytics.recruitee.com: the statistics script of every Recruitee site, no board.
+_NOT_AN_ID = detect._NOT_AN_ID | {"www", "app", "assets", "cdn", "j", "careers-page",
+                                  "careers-analytics"}
 # A career site on its own domain served by Teamtailor / Talentsoft says so in its assets.
 _TEAMTAILOR_SITE = re.compile(r"teamtailor-cdn\.com|\.teamtailor\.com/(?:assets|packs)", re.I)
 _TALENTSOFT_SITE = re.compile(r"offerRss\.ashx|talent-soft\.com", re.I)
