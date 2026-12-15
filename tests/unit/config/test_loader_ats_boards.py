@@ -77,3 +77,15 @@ def test_invalid_entries_are_refused(tmp_path, body):
     path.write_text(body, encoding="utf-8")
     with pytest.raises(ConfigError):
         load_ats_boards(path)
+
+
+def test_a_board_names_its_market(tmp_path):
+    path = tmp_path / "ats_boards.yaml"
+    path.write_text("boards:\n  - {company: X, ats: lever, slug: x, country: be}\n"
+                    "  - {company: Y, ats: lever, slug: y}\n", encoding="utf-8")
+    be, fr = load_ats_boards(path)
+    assert (be.country, fr.country) == ("BE", "FR")
+    path.write_text("boards:\n  - {company: X, ats: lever, slug: x, country: US}\n",
+                    encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_ats_boards(path)

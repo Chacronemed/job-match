@@ -1,10 +1,14 @@
-# Liste d'entreprises cibles (M28) — dédoublonnée.
-# ats_guess vient d'une recherche IA NON vérifiée : `job-match companies detect`
-# doit confirmer l'ATS et l'identifiant réel avant toute collecte.
+# Liste d'entreprises cibles (M28, étendue FR / BE / UK le 2026-12-15, ADR 0032) — dédoublonnée.
+# country : FR (sites en France), BE (sites en Belgique), UK (100 % remote Royaume-Uni / Europe,
+# ouvert à un candidat basé en France). Absent = FR.
+# ats_guess vient d'une recherche IA NON vérifiée : `job-match discover-ats` (ou `companies detect`)
+# doit confirmer l'ATS et l'identifiant réel avant toute collecte ; ses propositions vont dans
+# config/ats_proposals.yaml, jamais dans config/ats_boards.yaml sans mon accord.
 # ats_verified: true = l'endpoint public a répondu avec des offres françaises le 2026-11-20
 # et l'entreprise est dans config/ats_boards.yaml (docs/diagnostics/2026-11-20-coverage.md).
 companies:
 - name: Airbus
+  country: FR
   careers_url: https://ag.wd3.myworkdayjobs.com/Airbus
   ats_guess: workday
   ats_verified: true
@@ -20,6 +24,7 @@ companies:
   why: Grands projets souverains, Kubernetes on-prem/cloud, convention métallurgie avantageuse, intéressement/participation
     très élevés.
 - name: Thales
+  country: FR
   careers_url: https://thales.wd3.myworkdayjobs.com/Careers
   ats_guess: workday
   ats_verified: true
@@ -35,6 +40,7 @@ companies:
   junior_program: oui (Thales Graduate Programme)
   why: Plateformes souveraines et cloud de défense, RTT (jusqu'à 20+ jours), accord télétravail structuré, forte culture Linux/sécurité.
 - name: Dassault Systèmes
+  country: FR
   careers_url: https://careers.3ds.com/jobs
   ats_guess: smartrecruiters
   ats_verified: false
@@ -47,6 +53,7 @@ companies:
   why: Éditeur mondial propriétaire d'Outscale (IaaS SecNumCloud), forte culture d'ingénierie interne et participation/actionnariat
     attractifs.
 - name: OVHcloud
+  country: FR
   careers_url: https://careers.ovhcloud.com/fr/jobs
   ats_guess: smartrecruiters
   ats_verified: false
@@ -63,6 +70,7 @@ companies:
   junior_program: non
   why: Conception de briques IaaS/PaaS bare-metal et Kubernetes managé, immersion Linux/Go/Python à très grande échelle.
 - name: Scaleway
+  country: FR
   careers_url: https://careers.scaleway.com
   ats_guess: lever
   ats_verified: false
@@ -74,6 +82,7 @@ companies:
   junior_program: non
   why: Acteur cloud alternatif européen majeur (groupe Iliad), full remote flexible, forte culture Open Source et Kubernetes.
 - name: Doctolib
+  country: FR
   careers_url: https://careers.doctolib.fr/jobs
   ats_guess: greenhouse
   ats_verified: false
@@ -86,6 +95,7 @@ companies:
   why: Infra critique à très fort trafic (AWS, Kubernetes, Terraform), rémunération au-dessus du marché et politique télétravail
     souple.
 - name: TotalEnergies
+  country: FR
   careers_url: https://totalenergies.wd3.myworkdayjobs.com/TotalEnergies
   ats_guess: workday
   ats_verified: false
@@ -99,6 +109,7 @@ companies:
   why: Intéressement et participation parmi les plus hauts de France, budgets massifs sur GCP et AWS, nombreuses passerelles
     VIE.
 - name: BNP Paribas
+  country: FR
   careers_url: https://group.bnpparibas/emploi-carriere
   ats_guess: taleo
   ats_verified: false
@@ -111,6 +122,7 @@ companies:
   junior_program: oui (Graduate Program IT & Cybersecurity)
   why: Immenses plateformes hybrides internes (OpenShift, Kubernetes, AWS), prime d'intéressement, CE généreux et forte stabilité.
 - name: Société Générale
+  country: FR
   careers_url: https://careers.societegenerale.com
   ats_guess: custom
   ats_verified: false
@@ -123,6 +135,7 @@ companies:
   junior_program: oui (IT Graduate Program & VIE)
   why: Gros pôle tech interne aux Dunes à Val-de-Fontenay, adoption massive d'AWS, GCP, OpenShift et Terraform.
 - name: Crédit Agricole CIB / GIE
+  country: FR
   careers_url: https://www.groupecreditagricole.jobs
   ats_guess: taleo
   ats_verified: false
@@ -135,6 +148,7 @@ companies:
   junior_program: oui (Graduate Programme IT Hub)
   why: Campus moderne à Montrouge, solide accord d'épargne salariale et gros chantiers d'industrialisation CI/CD GitOps.
 - name: BPCE (Banque Populaire Caisse d'Épargne)
+  country: FR
   careers_url: https://rejoindrebpce.fr/offres
   ats_guess: successfactors
   ats_verified: false
@@ -149,6 +163,7 @@ companies:
   junior_program: non
   why: Entités IT dédiées (BPCE-IT, BPCE SI-Solutions) avec de vastes clusters Kubernetes, forte culture RTT et stabilité.
 - name: Criteo
+  country: FR
   careers_url: https://careers.criteo.com
   ats_guess: greenhouse
   ats_verified: false
@@ -161,6 +176,7 @@ companies:
   why: Parmi les plus grands parcs bare-metal privés et clusters Hadoop/Kubernetes d'Europe, packages salariaux avec RSU très
     attractifs.
 - name: Datadog
+  country: FR
   careers_url: https://careers.datadoghq.com
   ats_guess: greenhouse
   ats_verified: false
@@ -171,6 +187,7 @@ companies:
   junior_program: non
   why: Pionnier mondial du monitoring cloud, rémunérations de premier plan (actions US / RSU), ingénierie de pointe en Go/Linux/K8s.
 - name: Amadeus
+  country: FR
   careers_url: https://jobs.amadeus.com
   ats_guess: successfactors
   ats_verified: false
@@ -183,6 +200,7 @@ companies:
   why: Immense centre R&D sur la Côte d'Azur, traitement de milliards de transactions, migration stratégique massive sur Microsoft
     Azure.
 - name: Safran
+  country: FR
   careers_url: https://safran.wd3.myworkdayjobs.com/Safran_Careers
   ats_guess: workday
   ats_verified: false
@@ -196,6 +214,7 @@ companies:
   junior_program: oui (Safran Graduate Programme)
   why: Leader mondial de la propulsion, accords d'entreprise protecteurs (RTT, intéressement, mutuelle haut de gamme).
 - name: EDF
+  country: FR
   careers_url: https://www.edf.fr/edf-recrute/rejoignez-nous/nos-offres
   ats_guess: successfactors
   ats_verified: false
@@ -209,6 +228,7 @@ companies:
   why: Statut des Industries Électriques et Gazières (IEG) ou conventions très protectrices, fort équilibre de vie, cloud
     d'entreprise sécurisé.
 - name: Schneider Electric
+  country: FR
   careers_url: https://schneiderelectric.wd3.myworkdayjobs.com/SchneiderPositions
   ats_guess: workday
   ats_verified: false
@@ -221,6 +241,7 @@ companies:
   why: Investissements majeurs dans les plateformes IoT/Edge industrielles et le cloud public (AWS/Azure), nombreuses mobilités
     internes.
 - name: Renault Group
+  country: FR
   careers_url: https://alliancewd.wd3.myworkdayjobs.com/renault-group-careers
   ats_guess: workday
   ats_verified: true
@@ -234,6 +255,7 @@ companies:
   why: Chantiers majeurs autour du Software-Defined Vehicle, déploiements massifs sur GCP et AWS, politiques d'intéressement
     attractives.
 - name: Stellantis
+  country: FR
   careers_url: https://stellantis.wd3.myworkdayjobs.com/Stellantis_Careers
   ats_guess: workday
   ats_verified: false
@@ -245,6 +267,7 @@ companies:
   junior_program: non
   why: Plateformes de véhicules connectés à l'échelle internationale, travail avec AWS et Azure, forte culture d'optimisation.
 - name: Air Liquide
+  country: FR
   careers_url: https://airliquidehr.wd3.myworkdayjobs.com/AirLiquideExternalCareer
   ats_guess: workday
   ats_verified: true
@@ -256,6 +279,7 @@ companies:
   junior_program: oui (Air Liquide European Graduate Programme)
   why: Groupe très solide du CAC 40, participation et actionnariat salarié avantageux, infrastructures IoT et cloud hybride.
 - name: Sanofi
+  country: FR
   careers_url: https://sanofi.wd3.myworkdayjobs.com/SanofiCareers
   ats_guess: workday
   ats_verified: true
@@ -268,6 +292,7 @@ companies:
   junior_program: oui (Sanofi Future Leaders / VIE)
   why: Massive accélération digitale et data science sur AWS, rémunération fixe + variable et avantages sociaux très confortables.
 - name: L'Oréal
+  country: FR
   careers_url: https://careers.loreal.com/fr_FR/jobs
   ats_guess: workday
   ats_verified: false
@@ -280,6 +305,7 @@ companies:
   junior_program: oui (Management Trainee Program)
   why: Environnement Beauty Tech de pointe, forte utilisation de GCP, intéressement/participation historiques très élevés.
 - name: Orange
+  country: FR
   careers_url: https://orange.jobs/jobs/v2/search
   ats_guess: phenom
   ats_verified: false
@@ -294,6 +320,7 @@ companies:
   why: Pionnier des réseaux virtualisés et du cloud d'entreprise, accord télétravail généreux (jusqu'à 3 jours/semaine), 20+
     RTT.
 - name: Bouygues Telecom
+  country: FR
   careers_url: https://bouyguestelecom-recrute.talent-soft.com
   ats_guess: talentsoft
   ats_verified: false
@@ -306,6 +333,7 @@ companies:
   why: Excellente ambiance de travail, adoption pionnière de GCP et Kubernetes, avantages groupe Bouygues (actionnariat très
     rentable).
 - name: SNCF Connect & Tech
+  country: FR
   careers_url: https://sncf-connect-tech.jobs.net/fr-FR
   ats_guess: custom
   ats_verified: false
@@ -318,6 +346,7 @@ companies:
   junior_program: non
   why: Filiale tech 100% cloud public (AWS), trafic colossal lors des ouvertures de ventes, forte culture DevOps/FinOps interne.
 - name: Air France-KLM
+  country: FR
   careers_url: https://recrutement.airfrance.com
   ats_guess: talentsoft
   ats_verified: true
@@ -331,6 +360,7 @@ companies:
   why: Centre informatique stratégique à Sophia Antipolis, billets d'avion à tarif réduit, grands programmes de modernisation
     cloud hybride.
 - name: CMA CGM
+  country: FR
   careers_url: https://www.cma-cgm.com/careers
   ats_guess: workday
   ats_verified: false
@@ -342,6 +372,7 @@ companies:
   junior_program: oui (CMA CGM Graduate Program)
   why: Siège spectaculaire à Marseille, acquisitions massives dans la tech/médias, gros investissements cloud et data.
 - name: Axa
+  country: FR
   careers_url: https://careers.axa.com
   ats_guess: taleo
   ats_verified: false
@@ -353,6 +384,7 @@ companies:
   junior_program: oui (Axa Graduate Program)
   why: Axa Group Operations gère l'infra mondiale, politique de télétravail poussée, bonus annuel et participation stables.
 - name: Alan
+  country: FR
   careers_url: https://jobs.lever.co/alan
   ats_guess: lever
   ats_verified: false
@@ -364,6 +396,7 @@ companies:
   junior_program: non
   why: Transparence totale des salaires (grille publique avec equity), culture écrite exigeante, télétravail sans restriction.
 - name: Qonto
+  country: FR
   careers_url: https://qonto.com/fr/careers
   ats_guess: lever
   ats_verified: false
@@ -375,6 +408,7 @@ companies:
   why: Licorne rentable, stack ultra moderne (AWS, Kubernetes, Terraform, Datadog), forte culture d'amélioration continue
     (The Qonto Way).
 - name: Mirakl
+  country: FR
   careers_url: https://jobs.lever.co/mirakl
   ats_guess: lever
   ats_verified: false
@@ -386,6 +420,7 @@ companies:
   junior_program: non
   why: Un des plus grands succès SaaS B2B français, multi-cloud et microservices haut débit, salaires compétitifs.
 - name: Deezer
+  country: FR
   careers_url: https://jobs.lever.co/deezer
   ats_guess: lever
   ats_verified: false
@@ -396,6 +431,7 @@ companies:
   junior_program: non
   why: Infrastructures hybrides à fort volume de streaming temps réel, environnement tech décontracté au cœur de Paris.
 - name: Back Market
+  country: FR
   careers_url: https://jobs.lever.co/backmarket
   ats_guess: lever
   ats_verified: false
@@ -407,6 +443,7 @@ companies:
   junior_program: non
   why: Licorne internationale à impact, stack AWS et Kubernetes moderne, politique télétravail flexible.
 - name: Contentsquare
+  country: FR
   careers_url: https://jobs.lever.co/contentsquare
   ats_guess: lever
   ats_verified: false
@@ -418,6 +455,7 @@ companies:
   junior_program: non
   why: Ingestion de pétaoctets de télémétrie utilisateur, expertise poussée sur AWS, Kubernetes et Kafka.
 - name: Swile
+  country: FR
   careers_url: https://jobs.lever.co/swile
   ats_guess: lever
   ats_verified: false
@@ -429,6 +467,7 @@ companies:
   junior_program: non
   why: Pôle d'ingénierie dynamique à Montpellier, infrastructure AWS/Kubernetes moderne, ambiance startup agile.
 - name: Spendesk
+  country: FR
   careers_url: https://jobs.lever.co/spendesk
   ats_guess: lever
   ats_verified: false
@@ -439,6 +478,7 @@ companies:
   junior_program: non
   why: Excellente culture d'ingénierie produit, pipelines CI/CD automatisés, politique 'work from anywhere' encadrée.
 - name: Ledger
+  country: FR
   careers_url: https://jobs.lever.co/ledger
   ats_guess: lever
   ats_verified: false
@@ -450,6 +490,7 @@ companies:
   junior_program: non
   why: Exigences de sécurité maximales, hardware security modules reliés au cloud, packages attractifs.
 - name: PayFit
+  country: FR
   careers_url: https://jobs.lever.co/payfit
   ats_guess: lever
   ats_verified: false
@@ -460,6 +501,7 @@ companies:
   junior_program: non
   why: Pionnier du télétravail flexible en France (Work from Anywhere), culture humaine et stack AWS/Kubernetes.
 - name: ManoMano
+  country: FR
   careers_url: https://jobs.lever.co/manomano
   ats_guess: lever
   ats_verified: false
@@ -471,6 +513,7 @@ companies:
   junior_program: non
   why: Architecture microservices mature sur AWS/EKS avec Terraform et ArgoCD, solide équilibre de travail.
 - name: Veepee
+  country: FR
   careers_url: https://careers.veepee.com
   ats_guess: smartrecruiters
   ats_verified: false
@@ -482,6 +525,7 @@ companies:
   junior_program: non
   why: Pionnier de l'Open Source en interne, plateformes conteneurisées à très fort pic de charge le matin.
 - name: LVMH
+  country: FR
   careers_url: https://www.lvmh.com/fr/talents/rejoignez-nous/nos-offres
   ats_guess: custom
   ats_verified: false
@@ -492,6 +536,7 @@ companies:
   junior_program: oui (Spring Program / Talents)
   why: Première capitalisation du CAC 40, investissements massifs dans les plateformes data/cloud, intéressement haut de gamme.
 - name: Kering
+  country: FR
   careers_url: https://kering.wd3.myworkdayjobs.com/Kering
   ats_guess: workday
   ats_verified: false
@@ -502,6 +547,7 @@ companies:
   junior_program: non
   why: Transformation e-commerce et supply chain unifiée sur le cloud public, package global très attractif.
 - name: Hermès
+  country: FR
   careers_url: https://talents.hermes.com/fr
   ats_guess: custom
   ats_verified: false
@@ -513,6 +559,7 @@ companies:
   junior_program: non
   why: Politique de partage des bénéfices exceptionnelle (primes historiques pour tous les salariés), stabilité remarquable.
 - name: Carrefour
+  country: FR
   careers_url: https://recrute.carrefour.fr
   ats_guess: custom
   ats_verified: false
@@ -524,6 +571,7 @@ companies:
   why: Partenariat stratégique mondial avec Google Cloud Platform (GCP), gros volumes data/retail, présence syndicale et accords
     solides.
 - name: Leroy Merlin / Adeo
+  country: FR
   careers_url: https://recrutement.adeo.com
   ats_guess: smartrecruiters
   ats_verified: false
@@ -536,6 +584,7 @@ companies:
   why: Pôle tech de premier plan dans le Nord, actionnariat salarié groupe Mulliez réputé très rémunérateur, culture produit
     forte.
 - name: Decathlon Technology
+  country: FR
   careers_url: https://recrutement.decathlon.fr
   ats_guess: smartrecruiters
   ats_verified: false
@@ -548,6 +597,7 @@ companies:
   junior_program: non
   why: Equipes tech internes autonomes, très fortes compétences Kubernetes/Terraform, cadre de travail axé sport et bien-être.
 - name: Capgemini
+  country: FR
   careers_url: https://capgemini.wd3.myworkdayjobs.com/careers
   ats_guess: workday
   ats_verified: false
@@ -564,6 +614,7 @@ companies:
   junior_program: oui (Graduate Program / Young Talents)
   why: Leader mondial du conseil IT, volume d'embauches junior massif, accès prioritaire aux certifications cloud.
 - name: Worldline
+  country: FR
   careers_url: https://worldline.wd3.myworkdayjobs.com/Worldline
   ats_guess: workday
   ats_verified: false
@@ -578,6 +629,7 @@ companies:
   junior_program: non
   why: Traitement critique de flux bancaires à haute disponibilité (99.999%), bonne couverture conventionnelle.
 - name: Ubisoft
+  country: FR
   careers_url: https://jobs.smartrecruiters.com/Ubisoft2
   ats_guess: smartrecruiters
   ats_verified: false
@@ -591,6 +643,7 @@ companies:
   junior_program: oui (Ubisoft Graduate Program)
   why: Infrastructures en ligne mondiales supportant des millions de joueurs simultanés, environnement de passionnés.
 - name: Mistral AI
+  country: FR
   careers_url: https://jobs.ashbyhq.com/mistral
   ats_guess: ashby
   ats_verified: false
@@ -602,6 +655,7 @@ companies:
   why: Pépite mondiale de la GenAI, clusters de GPU massifs, rémunération de premier ordre et exposition aux modèles les plus
     avancés.
 - name: Shift Technology
+  country: FR
   careers_url: https://jobs.lever.co/shift-technology
   ats_guess: lever
   ats_verified: false
@@ -612,6 +666,7 @@ companies:
   junior_program: non
   why: Licorne SaaS B2B mature, pipelines de données complexes et exigences élevées en intégrité des données.
 - name: Pigment
+  country: FR
   careers_url: https://jobs.ashbyhq.com/pigment
   ats_guess: ashby
   ats_verified: false
@@ -622,6 +677,7 @@ companies:
   junior_program: non
   why: Une des croissances SaaS les plus rapides d'Europe, stack moderne sous GCP et AWS, forte composante equity.
 - name: Pennylane
+  country: FR
   careers_url: https://jobs.ashbyhq.com/pennylane
   ats_guess: ashby
   ats_verified: false
@@ -633,6 +689,7 @@ companies:
   junior_program: non
   why: Licorne française rentable, télétravail intégral natif, environnement technique propre et outillage moderne.
 - name: Ankorstore
+  country: FR
   careers_url: https://jobs.lever.co/ankorstore
   ats_guess: lever
   ats_verified: false
@@ -644,6 +701,7 @@ companies:
   junior_program: non
   why: Culture 'remote-first' pionnière en France, clusters EKS managés via Terraform et ArgoCD.
 - name: Vestiaire Collective
+  country: FR
   careers_url: https://careers.vestiairecollective.com
   ats_guess: greenhouse
   ats_verified: false
@@ -655,6 +713,7 @@ companies:
   junior_program: non
   why: Plateforme internationale B-Corp, stack AWS/Kubernetes moderne, environnement multiculturel.
 - name: Algolia
+  country: FR
   careers_url: https://jobs.lever.co/algolia
   ats_guess: lever
   ats_verified: false
@@ -666,6 +725,7 @@ companies:
   why: Recherche en temps réel à latence milliseconde, infrastructure hybride planétaire, culture d'ingénierie mondialement
     reconnue.
 - name: Clever Cloud
+  country: FR
   careers_url: https://www.clever-cloud.com/fr/jobs
   ats_guess: custom
   ats_verified: false
@@ -677,6 +737,7 @@ companies:
   junior_program: non
   why: Créateurs d'un PaaS souverain français, experts Linux de bas niveau, immersion technique totale.
 - name: Iliad (Free)
+  country: FR
   careers_url: https://recrutement.iliad.fr
   ats_guess: custom
   ats_verified: false
@@ -687,6 +748,7 @@ companies:
   junior_program: non
   why: ADN d'ingénieurs 'hackers', conception interne des matériels et des systèmes réseau/cloud, autonomie technique élevée.
 - name: SFR (Altice France)
+  country: FR
   careers_url: https://sfr-recrute.talent-soft.com
   ats_guess: talentsoft
   ats_verified: false
@@ -698,6 +760,7 @@ companies:
   junior_program: non
   why: Infrastructures télécoms massives, pipelines de déploiement d'applications TV et data à fort volume.
 - name: Engie
+  country: FR
   careers_url: https://engie.wd3.myworkdayjobs.com/ENGIE_Careers
   ats_guess: workday
   ats_verified: false
@@ -709,6 +772,7 @@ companies:
   junior_program: oui (Engie Graduate Programme)
   why: Transition énergétique et IoT industriel, gestion de multiples clouds sécurisés, CE et intéressement solides.
 - name: Vinci Énergies (Axians)
+  country: FR
   careers_url: https://vinci.wd3.myworkdayjobs.com/Vinci_Careers
   ats_guess: workday
   ats_verified: false
@@ -722,6 +786,7 @@ companies:
   junior_program: oui (Pépinière Jeunes Ingénieurs)
   why: Plan d'épargne groupe Castor (abondement exceptionnel), solidité financière du groupe Vinci.
 - name: Saint-Gobain
+  country: FR
   careers_url: https://saintgobain.wd3.myworkdayjobs.com/Saint-Gobain_Careers
   ats_guess: workday
   ats_verified: false
@@ -732,6 +797,7 @@ companies:
   junior_program: oui (Saint-Gobain Graduate Program)
   why: Siège moderne à La Défense, grande stabilité de l'emploi et chantiers de digitalisation d'usines 4.0.
 - name: Michelin
+  country: FR
   careers_url: https://michelinhr.wd3.myworkdayjobs.com/Michelin
   ats_guess: workday
   ats_verified: true
@@ -743,6 +809,7 @@ companies:
   junior_program: oui (Michelin Graduate Program)
   why: Politique RH reconnue pour son accompagnement, siège connecté à Clermont-Ferrand, parcs Azure et AWS importants.
 - name: Alstom
+  country: FR
   careers_url: https://alstom.wd3.myworkdayjobs.com/Careers
   ats_guess: workday
   ats_verified: false
@@ -755,6 +822,7 @@ companies:
   junior_program: oui (Alstom Graduate Track)
   why: Leader ferroviaire mondial, systèmes critiques embarqués et cloud IoT, missions internationales possibles.
 - name: Naval Group
+  country: FR
   careers_url: https://naval-group.talent-soft.com
   ats_guess: talentsoft
   ats_verified: false
@@ -769,6 +837,7 @@ companies:
   junior_program: non
   why: Systèmes critiques ultra-sécurisés, conventions protectrices de la défense, cadre de vie côtier privilégié (Bretagne/Var).
 - name: MBDA
+  country: FR
   careers_url: https://mbda.recrutement.fr
   ats_guess: custom
   ats_verified: false
@@ -780,6 +849,7 @@ companies:
   junior_program: non
   why: Intéressement et participation parmi les plus élevés de la défense, cloud privé souverain (OpenStack/K8s).
 - name: Sopra Steria
+  country: FR
   careers_url: https://careers.smartrecruiters.com/SopraSteria1
   ats_guess: smartrecruiters
   ats_verified: true
@@ -795,6 +865,7 @@ companies:
   junior_program: oui (Graduate Program Conseil & Tech)
   why: Embauches massives de jeunes diplômés chaque année, formation structurée et missions diversifiées.
 - name: Devoteam
+  country: FR
   careers_url: https://jobs.smartrecruiters.com/Devoteam
   ats_guess: smartrecruiters
   ats_verified: false
@@ -809,6 +880,7 @@ companies:
   junior_program: non
   why: Partenaire majeur de Google Cloud, AWS et Red Hat, passage de certifications illimité et formations accélérées.
 - name: Wavestone
+  country: FR
   careers_url: https://www.wavestone.com/fr/carrieres/nos-offres
   ats_guess: smartrecruiters
   ats_verified: false
@@ -821,6 +893,7 @@ companies:
   junior_program: oui (Graduate Program Consultant)
   why: Culture de cabinet de conseil prestigieux, progression salariale rapide pour les profils juniors.
 - name: Accenture France
+  country: FR
   careers_url: https://accenture.wd103.myworkdayjobs.com/AccentureCareers
   ats_guess: workday
   ats_verified: true
@@ -834,6 +907,7 @@ companies:
   junior_program: oui (Accenture Technology Graduate)
   why: Partenariats globaux avec tous les hyperscalers, programmes de formation certifiants très poussés.
 - name: Kyndryl France
+  country: FR
   careers_url: https://kyndryl.wd5.myworkdayjobs.com/KyndrylProfessionalCareers
   ats_guess: workday
   ats_verified: true
@@ -846,6 +920,7 @@ companies:
   junior_program: oui (Kyndryl Early Professionals)
   why: Spécialiste de la transformation d'infrastructures complexes et d'infogérance cloud hybride.
 - name: Atos / Eviden
+  country: FR
   careers_url: https://atos.net/fr/carrieres
   ats_guess: successfactors
   ats_verified: false
@@ -859,6 +934,7 @@ companies:
   junior_program: oui (Graduate Program Cloud & Supercomputing)
   why: Centre mondial d'excellence en calcul intensif (HPC) et cloud de défense souverain.
 - name: Cegid
+  country: FR
   careers_url: https://careers.cegid.com
   ats_guess: smartrecruiters
   ats_verified: false
@@ -870,6 +946,7 @@ companies:
   junior_program: non
   why: Grand champion du logiciel à Lyon, transition cloud native très active, CE et cadre de vie lyonnais.
 - name: Berger-Levrault
+  country: FR
   careers_url: https://carrieres.berger-levrault.com
   ats_guess: talentsoft
   ats_verified: false
@@ -882,6 +959,7 @@ companies:
   junior_program: non
   why: Logiciels de gestion publique en bascule SaaS / cloud souverain, ambiance saine et cadre toulousain.
 - name: Esker
+  country: FR
   careers_url: https://esker.jobs.net/fr-FR
   ats_guess: custom
   ats_verified: false
@@ -892,6 +970,7 @@ companies:
   junior_program: non
   why: Pionnier lyonnais du SaaS B2B, politique RH exemplaire et adoption d'infrastructures Azure et AWS à l'international.
 - name: Octo Technology
+  country: FR
   careers_url: https://jobs.smartrecruiters.com/OctoTechnology
   ats_guess: smartrecruiters
   ats_verified: false
@@ -904,6 +983,7 @@ companies:
   junior_program: non
   why: Référence absolue de la culture Software Craftsmanship et DevOps en France, filiale d'excellence de Capgemini.
 - name: Theodo Cloud
+  country: FR
   careers_url: https://jobs.lever.co/theodo
   ats_guess: lever
   ats_verified: false
@@ -914,6 +994,7 @@ companies:
   junior_program: oui (Accompagnement coaching junior dédié)
   why: Formation technique accélérée (méthodologie Lean/DevOps), immersion directe sur AWS, GCP et Kubernetes.
 - name: Padok
+  country: FR
   careers_url: https://www.padok.fr/carrieres
   ats_guess: welcometothejungle
   ats_verified: false
@@ -924,6 +1005,7 @@ companies:
   junior_program: non
   why: 100% focalisé sur le cloud, Kubernetes et le platform engineering, forte expertise technique et conférences régulières.
 - name: Wescale
+  country: FR
   careers_url: https://jobs.lever.co/wescale
   ats_guess: lever
   ats_verified: false
@@ -934,6 +1016,7 @@ companies:
   junior_program: non
   why: Très haute réputation technique dans la communauté française (meetups, livres blancs, GCP, AWS, Kubernetes).
 - name: Dailymotion
+  country: FR
   careers_url: https://jobs.lever.co/dailymotion
   ats_guess: lever
   ats_verified: false
@@ -945,6 +1028,7 @@ companies:
   junior_program: non
   why: Pionnier du streaming, gros pipelines Kubernetes sur GCP et clusters de stockage bare-metal.
 - name: BlaBlaCar
+  country: FR
   careers_url: https://careers.blablacar.com
   ats_guess: greenhouse
   ats_verified: false
@@ -955,6 +1039,7 @@ companies:
   junior_program: non
   why: Plateforme mondiale sur GCP/Kubernetes, pionniers de la culture infra-as-code et remote flexible en France.
 - name: Ivalua
+  country: FR
   careers_url: https://careers.ivalua.com
   ats_guess: greenhouse
   ats_verified: false
@@ -966,6 +1051,7 @@ companies:
   junior_program: non
   why: Licorne rentable, déploiements d'infrastructures d'entreprise mondiales, stabilité et salaires attractifs.
 - name: Lumapps
+  country: FR
   careers_url: https://jobs.lever.co/lumapps
   ats_guess: lever
   ats_verified: false
@@ -977,6 +1063,7 @@ companies:
   junior_program: non
   why: Éditeur SaaS fondé à Lyon sur l'écosystème Google Cloud / Microsoft 365, bonne ambiance tech.
 - name: Klaxoon
+  country: FR
   careers_url: https://jobs.lever.co/klaxoon
   ats_guess: lever
   ats_verified: false
@@ -988,6 +1075,7 @@ companies:
   junior_program: non
   why: Pôle R&D dynamique en Bretagne (Rennes), architecture cloud hybride à haute disponibilité.
 - name: Talend (Qlik)
+  country: FR
   careers_url: https://jobs.lever.co/talend
   ats_guess: lever
   ats_verified: false
@@ -999,6 +1087,7 @@ companies:
   junior_program: non
   why: Pionnier français de l'Open Source et du Big Data intégré dans Qlik, stack cloud multi-région.
 - name: Withings
+  country: FR
   careers_url: https://jobs.lever.co/withings
   ats_guess: lever
   ats_verified: false
@@ -1009,6 +1098,7 @@ companies:
   junior_program: non
   why: Millions d'appareils de santé connectés communiquant avec le cloud en temps réel, équipe technique pointue.
 - name: Contentful France
+  country: FR
   careers_url: https://jobs.lever.co/contentful
   ats_guess: lever
   ats_verified: false
@@ -1019,6 +1109,7 @@ companies:
   junior_program: non
   why: Entreprise internationale axée API, excellente culture de résilience des systèmes et forte equity.
 - name: Brevo
+  country: FR
   careers_url: https://jobs.lever.co/brevo
   ats_guess: lever
   ats_verified: false
@@ -1029,6 +1120,7 @@ companies:
   junior_program: non
   why: Envoi de milliards d'emails et messages critiques, pipelines Kafka, Kubernetes et multi-hébergement.
 - name: Shadow (OVHcloud group)
+  country: FR
   careers_url: https://jobs.lever.co/shadow
   ats_guess: lever
   ats_verified: false
@@ -1039,6 +1131,7 @@ companies:
   junior_program: non
   why: 'Défis d''ingénierie uniques : streaming vidéo basse latence, GPU virtualisés et hyperviseurs custom.'
 - name: Kyriba
+  country: FR
   careers_url: https://jobs.lever.co/kyriba
   ats_guess: lever
   ats_verified: false
@@ -1049,6 +1142,7 @@ companies:
   junior_program: non
   why: Transactions financières interbancaires mondiales, standards de sécurité cloud maximaux (AWS, Terraform).
 - name: CGI France
+  country: FR
   careers_url: https://cgi.njoyn.com/corp/xweb/xweb.asp
   ats_guess: custom
   ats_verified: false
@@ -1064,6 +1158,7 @@ companies:
   junior_program: oui (Parcours Tremplin Jeunes Diplômés)
   why: Actionnariat salarié historique avec abondement employeur à 100%, implantation dans presque toutes les grandes villes.
 - name: Lusis
+  country: FR
   careers_url: https://www.lusis.fr/fr/carrieres
   ats_guess: custom
   ats_verified: false
@@ -1074,6 +1169,7 @@ companies:
   junior_program: non
   why: Éditeur du système de paiement de banques mondiales, très haut niveau d'exigence Linux/C++/Python, primes élevées.
 - name: Veeam Software France
+  country: FR
   careers_url: https://careers.veeam.com
   ats_guess: smartrecruiters
   ats_verified: false
@@ -1084,6 +1180,7 @@ companies:
   junior_program: non
   why: Leader mondial de la résilience des données dans le cloud hybride, environnement international dynamique.
 - name: Murex
+  country: FR
   careers_url: https://murex.wd3.myworkdayjobs.com/MurexCareerPage1
   ats_guess: workday
   ats_verified: true
@@ -1094,6 +1191,7 @@ companies:
   junior_program: oui (Fintech Graduate Trainee)
   why: Rémunérations et primes annuelles parmi les plus élevées de la tech en France, formation d'élite sur MX.3 et le cloud.
 - name: Snyk France
+  country: FR
   careers_url: https://jobs.lever.co/snyk
   ats_guess: lever
   ats_verified: false
@@ -1104,6 +1202,7 @@ companies:
   junior_program: non
   why: Leader mondial de la sécurité du code et des conteneurs, au cœur même de l'écosystème DevSecOps.
 - name: GitLab France
+  country: FR
   careers_url: https://jobs.ashbyhq.com/gitlab
   ats_guess: ashby
   ats_verified: false
@@ -1114,6 +1213,7 @@ companies:
   junior_program: non
   why: Référence mondiale du télétravail asynchrone, salaire compétitif avec equity, stack au cœur de ton profil technique.
 - name: Elastic France
+  country: FR
   careers_url: https://jobs.lever.co/elastic
   ats_guess: lever
   ats_verified: false
@@ -1124,6 +1224,7 @@ companies:
   junior_program: non
   why: Créateurs de l'ELK Stack, culture 'distributed by design', clusters cloud massifs sur GCP, AWS et Azure.
 - name: Miro France
+  country: FR
   careers_url: https://jobs.lever.co/miro
   ats_guess: lever
   ats_verified: false
@@ -1134,6 +1235,7 @@ companies:
   junior_program: non
   why: Plateforme SaaS en très forte expansion, architecture AWS/Kubernetes à haute scalabilité.
 - name: Hubee
+  country: FR
   careers_url: https://www.hubee.tv/fr/jobs
   ats_guess: custom
   ats_verified: false
@@ -1144,6 +1246,7 @@ companies:
   junior_program: non
   why: Infrastructures vidéo pour les chaînes TV européennes, automatisation sous Docker et Terraform.
 - name: Adeo Services
+  country: FR
   careers_url: https://jobs.smartrecruiters.com/adeo
   ats_guess: smartrecruiters
   ats_verified: false
@@ -1154,6 +1257,7 @@ companies:
   junior_program: non
   why: Équipe socle plateforme pour l'ensemble des enseignes du groupe (Leroy Merlin, Bricoman), forte autonomie.
 - name: Nexthink France
+  country: FR
   careers_url: https://jobs.lever.co/nexthink
   ats_guess: lever
   ats_verified: false
@@ -1164,6 +1268,7 @@ companies:
   junior_program: non
   why: Licorne spécialisée dans l'analytique d'infrastructures informatiques, parcs cloud mondiaux.
 - name: Malt Community
+  country: FR
   careers_url: https://jobs.lever.co/malt
   ats_guess: lever
   ats_verified: false
@@ -1175,6 +1280,7 @@ companies:
   junior_program: non
   why: Scale-up leader du freelancing européen, infrastructure moderne sur GCP avec Terraform et GitOps.
 - name: Dataiku
+  country: FR
   careers_url: https://jobs.lever.co/dataiku
   ats_guess: lever
   ats_verified: false
@@ -1185,6 +1291,7 @@ companies:
   junior_program: non
   why: Licorne franco-américaine de référence en IA d'entreprise, intégration profonde avec GCP, AWS et Azure.
 - name: Teads
+  country: FR
   careers_url: https://jobs.lever.co/teads
   ats_guess: lever
   ats_verified: false
@@ -1197,6 +1304,7 @@ companies:
   why: Centre R&D majeur à Montpellier, gestion de centaines de milliards de requêtes par mois à latence sous les 50ms sur
     AWS.
 - name: Exotec
+  country: FR
   careers_url: https://jobs.lever.co/exotec
   ats_guess: lever
   ats_verified: false
@@ -1207,6 +1315,7 @@ companies:
   junior_program: non
   why: Première licorne industrielle française, systèmes robotiques temps réel connectés au cloud, forte croissance.
 - name: Scality
+  country: FR
   careers_url: https://jobs.lever.co/scality
   ats_guess: lever
   ats_verified: false
@@ -1217,6 +1326,7 @@ companies:
   junior_program: non
   why: Pionnier du stockage objet S3 on-premise et multi-cloud, travail de pointe sur les systèmes distribués Linux.
 - name: Vade (Hornetsecurity)
+  country: FR
   careers_url: https://jobs.lever.co/vade
   ats_guess: lever
   ats_verified: false
@@ -1227,6 +1337,7 @@ companies:
   junior_program: non
   why: Protection d'un milliard de boîtes mail dans le monde, flux réseau massifs filtrés en temps réel sur Linux/K8s.
 - name: Inetum
+  country: FR
   careers_url: https://careers.smartrecruiters.com/Inetum2
   ats_guess: smartrecruiters
   ats_verified: true
@@ -1240,6 +1351,7 @@ companies:
   junior_program: oui (Programme Jeunes Talents)
   why: Fort ancrage dans le secteur public et bancaire, volumes de recrutement junior réguliers.
 - name: Euronext
+  country: FR
   careers_url: https://hrhub.wd3.myworkdayjobs.com/Euronext_Career_Page
   ats_guess: workday
   ats_verified: true
@@ -1250,6 +1362,7 @@ companies:
   junior_program: oui (Euronext Graduate Programme)
   why: Cœur financier européen, exigences de latence en microsecondes, RTT et participation très confortables.
 - name: Dassault Aviation
+  country: FR
   careers_url: https://carrieres.dassault-aviation.com
   ats_guess: talentsoft
   ats_verified: false
@@ -1262,6 +1375,7 @@ companies:
   why: Constructeur du Rafale et des Falcon, accords d'entreprise et intéressement parmi les plus généreux de l'industrie
     française.
 - name: Equinix France
+  country: FR
   careers_url: https://equinix.wd1.myworkdayjobs.com/External
   ats_guess: workday
   ats_verified: true
@@ -1273,6 +1387,7 @@ companies:
   junior_program: oui (New Graduate Pathway)
   why: Leader mondial des datacenters et nœuds d'interconnexion cloud (Equinix Fabric), rémunération US et RSU.
 - name: Akeneo
+  country: FR
   careers_url: https://jobs.lever.co/akeneo
   ats_guess: lever
   ats_verified: false
@@ -1284,6 +1399,7 @@ companies:
   junior_program: non
   why: Fleuron tech nantais, culture Open Source et architectures cloud native distribuées.
 - name: Platform.sh (Upsun)
+  country: FR
   careers_url: https://jobs.lever.co/platform
   ats_guess: lever
   ats_verified: false
@@ -1295,6 +1411,7 @@ companies:
   junior_program: non
   why: PaaS inventé en France, maîtrise absolue de Linux, des conteneurs et de l'automatisation de clusters.
 - name: Qonto Bank
+  country: FR
   careers_url: https://jobs.lever.co/qonto
   ats_guess: lever
   ats_verified: false
@@ -1304,3 +1421,176 @@ companies:
   - Paris
   junior_program: non
   why: Excellence d'exécution technique, processus de revue de code et CI/CD ultra-rigoureux sur AWS et Kubernetes.
+
+# ---------------------------------------------------------------------------------------------
+# Ajouts du 2026-12-15 (ADR 0032). careers_url et ats_guess : à confirmer par
+# `job-match discover-ats` ; rien n'est collecté tant qu'une ligne n'est pas recopiée à la main
+# dans config/ats_boards.yaml.
+# ---------------------------------------------------------------------------------------------
+# --- FR · ESN et conseil
+- {name: Alten, country: FR, careers_url: "https://www.alten.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
+- {name: Akkodis, country: FR, careers_url: "https://www.akkodis.com/fr-fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
+- {name: SII, country: FR, careers_url: "https://sii-group.com/fr-FR/carrieres", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Onepoint, country: FR, careers_url: "https://www.groupeonepoint.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Conseil}
+- {name: Ippon Technologies, country: FR, careers_url: "https://fr.ippon.tech/carrieres", ats_guess: null, ats_verified: false, sector: ESN cloud / DevOps}
+- {name: Sfeir, country: FR, careers_url: "https://www.sfeir.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN cloud}
+- {name: Zenika, country: FR, careers_url: "https://www.zenika.com/carrieres", ats_guess: null, ats_verified: false, sector: ESN cloud / DevOps}
+- {name: Talan, country: FR, careers_url: "https://www.talan.com/carrieres/", ats_guess: null, ats_verified: false, sector: Conseil / ESN}
+- {name: Aubay, country: FR, careers_url: "https://www.aubay.com/carrieres/", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Astek, country: FR, careers_url: "https://astekgroup.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
+- {name: Expleo, country: FR, careers_url: "https://expleo.com/global/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Ingénierie / ESN}
+- {name: Davidson Consulting, country: FR, careers_url: "https://www.davidson.fr/carrieres", ats_guess: null, ats_verified: false, sector: Conseil / ESN}
+- {name: Extia, country: FR, careers_url: "https://www.extia.fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Apside, country: FR, careers_url: "https://www.apside.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Neurones, country: FR, careers_url: "https://www.neurones.net/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
+- {name: Infotel, country: FR, careers_url: "https://infotel.com/carrieres/", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Claranet France, country: FR, careers_url: "https://www.claranet.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Hébergement / Infogérance cloud}
+- {name: Smile, country: FR, careers_url: "https://www.smile.eu/fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN open source}
+- {name: Squad, country: FR, careers_url: "https://www.squad.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN cybersécurité}
+- {name: Alter Solutions, country: FR, careers_url: "https://www.alter-solutions.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Viveris, country: FR, careers_url: "https://www.viveris.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
+- {name: Publicis Sapient France, country: FR, careers_url: "https://careers.publicissapient.com/", ats_guess: null, ats_verified: false, sector: Conseil digital / Engineering}
+# --- FR · banques et assurances
+- {name: La Banque Postale, country: FR, careers_url: "https://recrutement.labanquepostale.com/", ats_guess: null, ats_verified: false, sector: Banque}
+- {name: Crédit Mutuel Euro-Information, country: FR, careers_url: "https://recrutement.creditmutuel.fr/", ats_guess: null, ats_verified: false, sector: Banque / IT bancaire}
+- {name: Crédit Mutuel Arkéa, country: FR, careers_url: "https://www.arkea.com/banque/assurance/credit/mutuel/ecb_5050/fr/carrieres", ats_guess: null, ats_verified: false, sector: Banque / Assurance}
+- {name: BoursoBank, country: FR, careers_url: "https://www.boursobank.com/recrutement", ats_guess: null, ats_verified: false, sector: Banque en ligne}
+- {name: Amundi, country: FR, careers_url: "https://about.amundi.com/careers", ats_guess: null, ats_verified: false, sector: Gestion d'actifs}
+- {name: Allianz France, country: FR, careers_url: "https://careers.allianz.com/fr_FR.html", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: Generali France, country: FR, careers_url: "https://www.generali.fr/carrieres", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: CNP Assurances, country: FR, careers_url: "https://www.cnp.fr/le-groupe-cnp-assurances/carrieres", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: Covéa, country: FR, careers_url: "https://www.covea.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
+- {name: Groupama, country: FR, careers_url: "https://www.groupama.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
+- {name: MAIF, country: FR, careers_url: "https://recrutement.maif.fr/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
+- {name: Macif, country: FR, careers_url: "https://recrutement.macif.fr/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
+- {name: Malakoff Humanis, country: FR, careers_url: "https://recrutement.malakoffhumanis.com/", ats_guess: null, ats_verified: false, sector: Protection sociale}
+- {name: AG2R La Mondiale, country: FR, careers_url: "https://www.ag2rlamondiale.fr/carrieres", ats_guess: null, ats_verified: false, sector: Protection sociale}
+- {name: SCOR, country: FR, careers_url: "https://www.scor.com/en/careers", ats_guess: null, ats_verified: false, sector: Réassurance}
+- {name: Coface, country: FR, careers_url: "https://www.coface.com/careers", ats_guess: null, ats_verified: false, sector: Assurance-crédit}
+# --- FR · énergie, transport, grands comptes (SBF 120)
+- {name: RTE, country: FR, careers_url: "https://www.rte-france.com/rejoignez-nous", ats_guess: null, ats_verified: false, sector: Énergie / Réseau électrique}
+- {name: Enedis, country: FR, careers_url: "https://www.enedis.fr/recrutement", ats_guess: null, ats_verified: false, sector: Énergie / Distribution}
+- {name: GRDF, country: FR, careers_url: "https://www.grdf.fr/recrutement", ats_guess: null, ats_verified: false, sector: Énergie / Gaz}
+- {name: Orano, country: FR, careers_url: "https://www.orano.group/fr/carrieres", ats_guess: null, ats_verified: false, sector: Énergie nucléaire}
+- {name: Framatome, country: FR, careers_url: "https://www.framatome.com/carrieres", ats_guess: null, ats_verified: false, sector: Énergie nucléaire}
+- {name: Veolia, country: FR, careers_url: "https://www.veolia.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Environnement / Services}
+- {name: RATP Group, country: FR, careers_url: "https://www.ratp.fr/groupe-ratp/carrieres", ats_guess: null, ats_verified: false, sector: Transport}
+- {name: Getlink, country: FR, careers_url: "https://www.getlinkgroup.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Transport / Infrastructures}
+- {name: Transdev, country: FR, careers_url: "https://www.transdev.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Transport}
+- {name: Keolis, country: FR, careers_url: "https://www.keolis.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Transport}
+- {name: Groupe ADP, country: FR, careers_url: "https://www.parisaeroport.fr/groupe/carrieres", ats_guess: null, ats_verified: false, sector: Aéroports}
+- {name: Geodis, country: FR, careers_url: "https://geodis.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Logistique}
+- {name: Accor, country: FR, careers_url: "https://careers.accor.com/", ats_guess: null, ats_verified: false, sector: Hôtellerie / Tech}
+- {name: Edenred, country: FR, careers_url: "https://www.edenred.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Paiement / Services}
+- {name: TF1, country: FR, careers_url: "https://www.groupe-tf1.fr/fr/carrieres", ats_guess: null, ats_verified: false, sector: Médias}
+- {name: Canal+, country: FR, careers_url: "https://www.canalplusgroup.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Médias / Streaming}
+- {name: M6 Group, country: FR, careers_url: "https://www.groupem6.fr/carrieres", ats_guess: null, ats_verified: false, sector: Médias / Streaming}
+- {name: Legrand, country: FR, careers_url: "https://www.legrandgroup.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Industrie électrique}
+- {name: Valeo, country: FR, careers_url: "https://www.valeo.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Automobile}
+- {name: Forvia, country: FR, careers_url: "https://www.forvia.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Automobile}
+- {name: Nexans, country: FR, careers_url: "https://www.nexans.com/fr/careers", ats_guess: null, ats_verified: false, sector: Industrie / Câbles}
+- {name: Rexel, country: FR, careers_url: "https://www.rexel.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Distribution}
+- {name: Bureau Veritas, country: FR, careers_url: "https://group.bureauveritas.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Certification}
+- {name: EssilorLuxottica, country: FR, careers_url: "https://www.essilorluxottica.com/careers", ats_guess: null, ats_verified: false, sector: Santé / Optique}
+- {name: Eutelsat, country: FR, careers_url: "https://www.eutelsat.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Satellites / Télécoms}
+- {name: Soitec, country: FR, careers_url: "https://www.soitec.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Semi-conducteurs}
+- {name: STMicroelectronics, country: FR, careers_url: "https://www.st.com/content/st_com/en/careers.html", ats_guess: null, ats_verified: false, sector: Semi-conducteurs}
+- {name: Pernod Ricard, country: FR, careers_url: "https://www.pernod-ricard.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Biens de consommation / Tech}
+# --- FR · French Tech Next40 / FT120
+- {name: Aircall, country: FR, careers_url: "https://aircall.io/careers/", ats_guess: null, ats_verified: false, sector: SaaS téléphonie}
+- {name: EcoVadis, country: FR, careers_url: "https://ecovadis.com/careers/", ats_guess: null, ats_verified: false, sector: SaaS RSE}
+- {name: Sumeria (Lydia), country: FR, careers_url: "https://lydia-app.com/careers", ats_guess: null, ats_verified: false, sector: Fintech}
+- {name: Sorare, country: FR, careers_url: "https://sorare.com/careers", ats_guess: null, ats_verified: false, sector: Web3 / Sport}
+- {name: Younited, country: FR, careers_url: "https://www.younited.com/careers", ats_guess: null, ats_verified: false, sector: Fintech / Crédit}
+- {name: OpenClassrooms, country: FR, careers_url: "https://openclassrooms.com/fr/careers", ats_guess: null, ats_verified: false, sector: Edtech}
+- {name: Lucca, country: FR, careers_url: "https://www.lucca.fr/carrieres", ats_guess: null, ats_verified: false, sector: SaaS RH}
+- {name: Yousign, country: FR, careers_url: "https://yousign.com/fr-fr/carrieres", ats_guess: null, ats_verified: false, sector: SaaS signature électronique}
+- {name: Ogury, country: FR, careers_url: "https://ogury.com/careers/", ats_guess: null, ats_verified: false, sector: Adtech}
+- {name: Ornikar, country: FR, careers_url: "https://www.ornikar.com/carrieres", ats_guess: null, ats_verified: false, sector: Insurtech / Edtech}
+- {name: Botify, country: FR, careers_url: "https://www.botify.com/careers", ats_guess: null, ats_verified: false, sector: SaaS SEO}
+- {name: Partoo, country: FR, careers_url: "https://www.partoo.co/fr/carrieres/", ats_guess: null, ats_verified: false, sector: SaaS marketing local}
+- {name: Pasqal, country: FR, careers_url: "https://www.pasqal.com/careers", ats_guess: null, ats_verified: false, sector: Informatique quantique}
+- {name: Alice & Bob, country: FR, careers_url: "https://alice-bob.com/careers/", ats_guess: null, ats_verified: false, sector: Informatique quantique}
+- {name: Electra, country: FR, careers_url: "https://www.go-electra.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Recharge électrique}
+- {name: Verkor, country: FR, careers_url: "https://verkor.com/carrieres/", ats_guess: null, ats_verified: false, sector: Batteries}
+- {name: Believe, country: FR, careers_url: "https://www.believe.com/careers", ats_guess: null, ats_verified: false, sector: Musique numérique}
+- {name: Payplug, country: FR, careers_url: "https://www.payplug.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Paiement}
+- {name: Mangopay, country: FR, careers_url: "https://mangopay.com/careers", ats_guess: null, ats_verified: false, sector: Paiement}
+- {name: Hugging Face, country: FR, careers_url: "https://apply.workable.com/huggingface/", ats_guess: workable, ats_verified: false, sector: IA / Open source}
+- {name: Doctrine, country: FR, careers_url: "https://www.doctrine.fr/carrieres", ats_guess: null, ats_verified: false, sector: Legaltech}
+- {name: Livestorm, country: FR, careers_url: "https://livestorm.co/careers", ats_guess: null, ats_verified: false, sector: SaaS vidéo}
+- {name: Indy, country: FR, careers_url: "https://www.indy.fr/carrieres/", ats_guess: null, ats_verified: false, sector: Fintech / Comptabilité}
+- {name: Zama, country: FR, careers_url: "https://www.zama.ai/careers", ats_guess: null, ats_verified: false, sector: Cryptographie}
+- {name: H Company, country: FR, careers_url: "https://www.hcompany.ai/careers", ats_guess: null, ats_verified: false, sector: IA}
+- {name: Nabla, country: FR, careers_url: "https://www.nabla.com/careers", ats_guess: null, ats_verified: false, sector: IA santé}
+# --- BE · scale-ups et éditeurs
+- {name: Odoo, country: BE, careers_url: "https://www.odoo.com/jobs", ats_guess: null, ats_verified: false, sector: Éditeur ERP}
+- {name: Collibra, country: BE, careers_url: "https://www.collibra.com/company/careers", ats_guess: null, ats_verified: false, sector: SaaS data}
+- {name: Showpad, country: BE, careers_url: "https://www.showpad.com/careers", ats_guess: null, ats_verified: false, sector: SaaS ventes}
+- {name: Teamleader, country: BE, careers_url: "https://www.teamleader.eu/careers", ats_guess: null, ats_verified: false, sector: SaaS PME}
+- {name: Deliverect, country: BE, careers_url: "https://www.deliverect.com/en/careers", ats_guess: null, ats_verified: false, sector: SaaS restauration}
+- {name: Lighthouse, country: BE, careers_url: "https://www.mylighthouse.com/careers", ats_guess: null, ats_verified: false, sector: SaaS hôtellerie}
+- {name: Unifiedpost, country: BE, careers_url: "https://www.unifiedpost.com/en/careers", ats_guess: null, ats_verified: false, sector: Fintech / e-invoicing}
+- {name: Silverfin, country: BE, careers_url: "https://www.silverfin.com/careers", ats_guess: null, ats_verified: false, sector: SaaS comptable}
+- {name: itsme (Belgian Mobile ID), country: BE, careers_url: "https://www.itsme-id.com/en-BE/jobs", ats_guess: null, ats_verified: false, sector: Identité numérique}
+- {name: Skyline Communications, country: BE, careers_url: "https://skyline.be/jobs", ats_guess: null, ats_verified: false, sector: Logiciel télécoms}
+- {name: Barco, country: BE, careers_url: "https://www.barco.com/en/about-barco/careers", ats_guess: null, ats_verified: false, sector: Technologie / Visualisation}
+- {name: EVS Broadcast Equipment, country: BE, careers_url: "https://evs.com/careers", ats_guess: null, ats_verified: false, sector: Technologie broadcast}
+- {name: Materialise, country: BE, careers_url: "https://www.materialise.com/en/about/careers", ats_guess: null, ats_verified: false, sector: Logiciel 3D}
+- {name: Lansweeper, country: BE, careers_url: "https://www.lansweeper.com/careers/", ats_guess: null, ats_verified: false, sector: SaaS IT asset management}
+- {name: Combell, country: BE, careers_url: "https://www.combell.com/en/jobs", ats_guess: null, ats_verified: false, sector: Hébergement / Cloud}
+- {name: Inuits, country: BE, careers_url: "https://inuits.eu/jobs", ats_guess: null, ats_verified: false, sector: Conseil open source / DevOps}
+# --- BE · ESN et services IT
+- {name: Cegeka, country: BE, careers_url: "https://www.cegeka.com/en/be/careers", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
+- {name: delaware, country: BE, careers_url: "https://www.delaware.pro/en-be/careers", ats_guess: null, ats_verified: false, sector: ESN / Conseil}
+- {name: Inetum-Realdolmen, country: BE, careers_url: "https://www.realdolmen.com/en/careers", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: NRB, country: BE, careers_url: "https://www.nrb.be/en/jobs", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
+- {name: Smals, country: BE, careers_url: "https://www.smals.be/fr/jobs", ats_guess: null, ats_verified: false, sector: IT secteur public}
+- {name: Cronos Groep, country: BE, careers_url: "https://www.cronos-groep.be/jobs", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Xylos, country: BE, careers_url: "https://www.xylos.com/jobs", ats_guess: null, ats_verified: false, sector: ESN / Cloud}
+- {name: ACA Group, country: BE, careers_url: "https://www.acagroup.be/en/careers", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Arηs Group, country: BE, careers_url: "https://www.arhs-group.com/careers/", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Deloitte Belgium, country: BE, careers_url: "https://www2.deloitte.com/be/en/careers.html", ats_guess: null, ats_verified: false, sector: Conseil / Tech}
+- {name: Colruyt Group, country: BE, careers_url: "https://jobs.colruytgroup.com/", ats_guess: null, ats_verified: false, sector: Distribution / IT interne}
+- {name: bpost, country: BE, careers_url: "https://jobs.bpost.be/", ats_guess: null, ats_verified: false, sector: Logistique / IT interne}
+# --- BE · banques, assurances, télécoms
+- {name: Proximus, country: BE, careers_url: "https://www.proximus.com/careers", ats_guess: null, ats_verified: false, sector: Télécoms}
+- {name: Orange Belgium, country: BE, careers_url: "https://corporate.orange.be/en/jobs", ats_guess: null, ats_verified: false, sector: Télécoms}
+- {name: Telenet, country: BE, careers_url: "https://jobs.telenet.be/", ats_guess: null, ats_verified: false, sector: Télécoms}
+- {name: KBC Group, country: BE, careers_url: "https://www.kbc.com/en/careers.html", ats_guess: null, ats_verified: false, sector: Banque / Assurance}
+- {name: Belfius, country: BE, careers_url: "https://www.belfius.be/about-us/en/careers", ats_guess: null, ats_verified: false, sector: Banque}
+- {name: ING Belgium, country: BE, careers_url: "https://www.ing.jobs/belgium", ats_guess: null, ats_verified: false, sector: Banque}
+- {name: Euroclear, country: BE, careers_url: "https://www.euroclear.com/about/en/careers.html", ats_guess: null, ats_verified: false, sector: Infrastructure financière}
+- {name: Swift, country: BE, careers_url: "https://www.swift.com/about-us/careers", ats_guess: null, ats_verified: false, sector: Infrastructure financière}
+- {name: Argenta, country: BE, careers_url: "https://www.argenta.be/nl/jobs.html", ats_guess: null, ats_verified: false, sector: Banque}
+- {name: Ethias, country: BE, careers_url: "https://www.ethias.be/corporate/fr/jobs.html", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: AG Insurance, country: BE, careers_url: "https://www.aginsurance.be/careers", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: Isabel Group, country: BE, careers_url: "https://www.isabelgroup.eu/careers", ats_guess: null, ats_verified: false, sector: Fintech}
+# --- UK · 100 % remote Royaume-Uni / Europe (ouvert à un candidat basé en France à vérifier offre par offre)
+- {name: Canonical, country: UK, careers_url: "https://canonical.com/careers", ats_guess: greenhouse, ats_verified: false, sector: Open source / Ubuntu}
+- {name: PostHog, country: UK, careers_url: "https://posthog.com/careers", ats_guess: ashby, ats_verified: false, sector: SaaS analytics}
+- {name: Ably, country: UK, careers_url: "https://ably.com/careers", ats_guess: null, ats_verified: false, sector: Infrastructure temps réel}
+- {name: Paddle, country: UK, careers_url: "https://www.paddle.com/careers", ats_guess: null, ats_verified: false, sector: Paiement SaaS}
+- {name: Synthesia, country: UK, careers_url: "https://www.synthesia.io/careers", ats_guess: null, ats_verified: false, sector: IA vidéo}
+- {name: Thought Machine, country: UK, careers_url: "https://www.thoughtmachine.net/careers", ats_guess: null, ats_verified: false, sector: Core banking cloud}
+- {name: TrueLayer, country: UK, careers_url: "https://truelayer.com/careers/", ats_guess: null, ats_verified: false, sector: Open banking}
+- {name: Wise, country: UK, careers_url: "https://wise.jobs/", ats_guess: null, ats_verified: false, sector: Fintech}
+- {name: Monzo, country: UK, careers_url: "https://monzo.com/careers", ats_guess: null, ats_verified: false, sector: Néobanque}
+- {name: Revolut, country: UK, careers_url: "https://www.revolut.com/careers/", ats_guess: null, ats_verified: false, sector: Néobanque}
+- {name: Darktrace, country: UK, careers_url: "https://darktrace.com/careers", ats_guess: null, ats_verified: false, sector: Cybersécurité}
+- {name: Ocado Technology, country: UK, careers_url: "https://careers.ocadogroup.com/", ats_guess: null, ats_verified: false, sector: Tech retail / Robotique}
+- {name: Grafana Labs, country: UK, careers_url: "https://grafana.com/about/careers/", ats_guess: greenhouse, ats_verified: false, sector: Observabilité open source}
+- {name: Automattic, country: UK, careers_url: "https://automattic.com/work-with-us/", ats_guess: null, ats_verified: false, sector: Open source / WordPress}
+- {name: Doist, country: UK, careers_url: "https://doist.com/careers", ats_guess: null, ats_verified: false, sector: SaaS productivité}
+- {name: Remote.com, country: UK, careers_url: "https://remote.com/careers", ats_guess: null, ats_verified: false, sector: RH / EOR}
+- {name: Deel, country: UK, careers_url: "https://jobs.ashbyhq.com/deel", ats_guess: ashby, ats_verified: false, sector: RH / EOR}
+- {name: Oyster HR, country: UK, careers_url: "https://www.oysterhr.com/careers", ats_guess: null, ats_verified: false, sector: RH / EOR}
+- {name: Camunda, country: UK, careers_url: "https://camunda.com/careers/", ats_guess: null, ats_verified: false, sector: Orchestration de processus}
+- {name: Sourcegraph, country: UK, careers_url: "https://sourcegraph.com/jobs", ats_guess: null, ats_verified: false, sector: Outils développeurs}
+- {name: Tailscale, country: UK, careers_url: "https://tailscale.com/careers", ats_guess: null, ats_verified: false, sector: Réseau / VPN}
+- {name: Zapier, country: UK, careers_url: "https://zapier.com/jobs", ats_guess: null, ats_verified: false, sector: SaaS automatisation}
+- {name: Netlify, country: UK, careers_url: "https://www.netlify.com/careers/", ats_guess: null, ats_verified: false, sector: Plateforme web}
+- {name: Vercel, country: UK, careers_url: "https://vercel.com/careers", ats_guess: null, ats_verified: false, sector: Plateforme web}
+- {name: Supabase, country: UK, careers_url: "https://supabase.com/careers", ats_guess: ashby, ats_verified: false, sector: Base de données / BaaS}
+- {name: Percona, country: UK, careers_url: "https://www.percona.com/careers", ats_guess: null, ats_verified: false, sector: Bases de données open source}
+- {name: Aiven, country: UK, careers_url: "https://aiven.io/careers", ats_guess: null, ats_verified: false, sector: Cloud data managé}

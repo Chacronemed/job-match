@@ -256,6 +256,26 @@ def test_companies_file_validation(tmp_path):
     assert load_companies(tmp_path / "missing.yaml") == []
 
 
+def test_companies_carry_their_market_and_verified_flag(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("companies:\n- {name: A, country: be, ats_verified: true}\n- {name: B}\n",
+                 encoding="utf-8")
+    a, b = load_companies(p)
+    assert (a.country, a.ats_verified) == ("BE", True)
+    assert (b.country, b.ats_verified) == ("FR", False)
+    p.write_text("companies:\n- {name: A, country: DE}\n", encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_companies(p)
+
+
+def test_the_shipped_list_covers_three_markets_without_duplicates():
+    companies = load_companies(Path("config/companies.yaml"))
+    by_country = {c: sum(1 for x in companies if x.country == c) for c in ("FR", "BE", "UK")}
+    assert by_country["FR"] >= 150 and by_country["BE"] >= 30 and by_country["UK"] >= 20
+    names = [c.name.casefold() for c in companies]
+    assert len(names) == len(set(names))
+
+
 def test_a_board_id_without_the_company_name_is_flagged():
     from job_match.companies.detect import Detection
     ok = Detection("Dassault Systèmes", VERIFIED, "smartrecruiters", "DassaultSystemes1")

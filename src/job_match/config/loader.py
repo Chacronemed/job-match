@@ -85,6 +85,7 @@ def load_aliases(path: Path) -> dict[str, list[str]]:
 
 
 _ATS_NAMES = ("greenhouse", "lever", "ashby", "smartrecruiters", "workday", "talentsoft")
+COUNTRIES = ("FR", "BE", "UK")  # the markets of companies and boards (ADR 0032)
 _PAGED_ATS = ("workday", "smartrecruiters")  # a listing, then one detail call per posting
 _SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 # Workday: <tenant>.<wdN>.myworkdayjobs.com/<tenant>/<site>; the host is pinned to Workday's
@@ -129,17 +130,21 @@ def load_ats_boards(path: Path) -> list[AtsBoard]:
         if every is not None and (
                 not isinstance(every, int) or isinstance(every, bool) or every < 1):
             raise ConfigError(f"boards[{i}].frequency_days must be a positive integer in {path}")
+        country = str(entry.get("country") or "FR").strip().upper()
+        if country not in COUNTRIES:
+            raise ConfigError(f"boards[{i}].country must be one of {COUNTRIES} in {path}")
         boards.append(AtsBoard(company=company, ats=ats, slug=slug, max_postings=cap,
-                               frequency_days=every))
+                               frequency_days=every, country=country))
     return boards
 
 
 def load_companies(path: Path) -> list[TargetCompany]:
     """The target companies of `config/companies.yaml`, in file order. Missing file: none.
 
-    Only what detection needs is read (name, careers_url, ats_guess, priority); the rest of
-    each entry (sector, sites, why) is for me, not for the code. A `careers_url` that is
-    not http(s) is dropped: it would be fetched.
+    Only what detection needs is read (name, careers_url, ats_guess, priority, country,
+    ats_verified); the rest of each entry (sector, sites, why) is for me, not for the code.
+    A `careers_url` that is not http(s) is dropped: it would be fetched. `country` is FR, BE
+    or UK (ADR 0032), FR when absent.
     """
     if not path.exists():
         return []
@@ -154,11 +159,16 @@ def load_companies(path: Path) -> list[TargetCompany]:
             raise ConfigError(f"companies[{i}] needs a name in {path}")
         url = str(entry.get("careers_url") or "").strip()
         priority = entry.get("priority")
+        country = str(entry.get("country") or "FR").strip().upper()
+        if country not in COUNTRIES:
+            raise ConfigError(f"companies[{i}].country must be one of {COUNTRIES} in {path}")
         companies.append(TargetCompany(
             name=str(entry["name"]).strip(),
             careers_url=url if re.match(r"https?://", url) else None,
             ats_guess=str(entry.get("ats_guess") or "").strip().lower() or None,
             priority=priority if isinstance(priority, int) else None,
+            country=country,
+            ats_verified=entry.get("ats_verified") is True,
         ))
     return companies
 

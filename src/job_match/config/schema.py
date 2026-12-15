@@ -66,11 +66,14 @@ class AtsBoard:
     """One company career board behind a public ATS JSON endpoint (config/ats_boards.yaml)."""
 
     company: str
-    ats: str   # greenhouse | lever | ashby | smartrecruiters | workday | talentsoft
+    ats: str   # greenhouse | lever | ashby | smartrecruiters | workday | talentsoft | ...
     slug: str  # the board's identifier in the ATS URL; Workday: <host>/<tenant>/<site>;
-    #            Talentsoft: the career site's host
-    max_postings: int | None = None  # Workday / SmartRecruiters: listing cap (None = 100)
+    #            Talentsoft, Teamtailor, JSON-LD: the career site's host
+    max_postings: int | None = None  # paged boards: listing cap (None = 100)
     frequency_days: int | None = None  # Workday: read every N days (None = the setting's)
+    # The market the board is read for (FR / BE / UK, ADR 0032): the country SmartRecruiters
+    # and Workday are asked for, and the run summary's coverage per country.
+    country: str = "FR"
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,10 @@ class TargetCompany:
     careers_url: str | None
     ats_guess: str | None
     priority: int | None = None
+    # FR (French sites), BE (Belgian sites), UK (fully remote UK / Europe), ADR 0032.
+    country: str = "FR"
+    # The board is checked and in ats_boards.yaml: `discover-ats` leaves it alone.
+    ats_verified: bool = False
 
 
 @dataclass(frozen=True)

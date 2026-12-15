@@ -141,6 +141,8 @@ DEFAULT_MAX_POSTINGS = 100  # per paged board and run: the newest French posting
 WORKDAY_PAGE = wd.PAGE
 SMARTRECRUITERS_PAGE = 100
 SMARTRECRUITERS_COUNTRY = "fr"
+# The country SmartRecruiters is asked for, per board market (ADR 0032): ISO 3166 codes.
+SMARTRECRUITERS_COUNTRIES = {"FR": "fr", "BE": "be", "UK": "gb"}
 WORKDAY_DOMAIN = wd.DOMAIN
 
 _WORKPLACE: dict[str, WorkplaceType] = {
@@ -509,7 +511,7 @@ class AtsBoardSource:
         first = self._json("POST", url, label, json=query)
         if not isinstance(first, dict):
             return None
-        facet = wd.france_facet(first.get("facets"))
+        facet = wd.france_facet(first.get("facets"), board.country)
         if facet is None:
             logger.warning("%s: %s has no country facet, skipped (cannot keep France only)",
                            self.name, label)
@@ -582,8 +584,9 @@ class AtsBoardSource:
         offset = 0
         while len(jobs) < cap:
             params: dict[str, Any] = {
-                "country": SMARTRECRUITERS_COUNTRY, "limit": SMARTRECRUITERS_PAGE,
-                "offset": offset,
+                "country": SMARTRECRUITERS_COUNTRIES.get(board.country,
+                                                         SMARTRECRUITERS_COUNTRY),
+                "limit": SMARTRECRUITERS_PAGE, "offset": offset,
             }
             if self._keywords:  # full text, several words read as OR (measured 2026-11-20)
                 params["q"] = " ".join(self._keywords)
