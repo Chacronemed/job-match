@@ -82,7 +82,8 @@ def load_proposals(path: Path) -> list[Proposal]:
             out.append(Proposal(str(e["name"]), str(e.get("country") or "FR"),
                                 status=str(e.get("status") or NOT_FOUND), ats=e.get("ats"),
                                 identifier=e.get("id"), postings=e.get("postings"),
-                                platform=e.get("platform")))
+                                platform=e.get("platform"),
+                                notes=[n for n in str(e.get("why") or "").split("; ") if n]))
     return out
 
 
@@ -103,6 +104,8 @@ def write_proposals(results: Sequence[Proposal], path: Path, checked_at: datetim
         entry.update(ats_verified=False, checked=day)
         if (line := p.board_line()) is not None:
             entry["board"] = line
+        elif p.notes:  # why nothing is proposed: what was tried, in a few words
+            entry["why"] = "; ".join(p.notes[:3])
         entries.append(entry)
     if merge_into is not None and path.exists():
         old = yaml.safe_load(path.read_text(encoding="utf-8")) or {}

@@ -183,7 +183,7 @@ def test_discover_all_report_and_proposals_file(disc, tmp_path):
         200, json={"offers": [{"id": 1}, {"id": 2}]}))
     _rest_404()
     results = discover_all([_co("Exemple", None, guess="recruitee", country="BE"),
-                            _co("Perdue", None)], disc)
+                            _co("Perdue", None, guess="lever")], disc)
     report = render(results, skipped=3, requests=disc.total_requests)
     assert "| Entreprise | Pays | ATS détecté | Identifiant | Offres visibles | Statut |" in report
     assert "| Exemple | 🇧🇪 BE | Recruitee | `exemple` | 2 | proposé |" in report
@@ -194,6 +194,7 @@ def test_discover_all_report_and_proposals_file(disc, tmp_path):
     write_proposals(results, out, datetime(2026, 12, 15, 9, 0).astimezone())
     record = yaml.safe_load(out.read_text(encoding="utf-8"))
     first = record["companies"][0]
+    assert record["companies"][1]["why"] == "slug lever:perdue → HTTP 404"
     assert first["status"] == "proposed" and first["ats_verified"] is False
     assert first["checked"] == "2026-12-15"
     board = yaml.safe_load(first["board"])  # ready to paste into ats_boards.yaml
@@ -205,6 +206,10 @@ def test_discover_all_report_and_proposals_file(disc, tmp_path):
     record = yaml.safe_load(out.read_text(encoding="utf-8"))
     assert [(e["name"], e["status"]) for e in record["companies"]] == [
         ("Exemple", "proposed"), ("Perdue", "custom")]
+    lost = next(e for e in yaml.safe_load(
+        (tmp_path / "ats_proposals.yaml").read_text(encoding="utf-8"))["companies"]
+        if e["name"] == "Perdue")
+    assert "why" not in lost  # no note: nothing to say
 
 
 def test_the_proposals_file_is_not_a_boards_file():
