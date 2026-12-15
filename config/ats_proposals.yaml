@@ -2,7 +2,7 @@
 # Proposals only: no source reads this file. A `proposed` board is checked by hand
 # (the company's own board? the right country?), then its `board` line is pasted
 # into config/ats_boards.yaml and `ats_verified: true` set in companies.yaml.
-checked_at: '2026-12-15T13:48:07+01:00'
+checked_at: '2026-12-15T15:45:14+01:00'
 companies:
 - name: Dassault Systèmes
   country: FR
@@ -15,11 +15,10 @@ companies:
   board: '{company: "Dassault Systèmes", ats: jsonld, slug: www.3ds.com, country: FR}'
 - name: OVHcloud
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:careers.ovhcloud.com → no offer page in the sitemap; slug smartrecruiters:ovhcloud
-    → 0 offers
+  why: sitemap jsonld:us.ovhcloud.com → no offer page in the sitemap; slug smartrecruiters:ovhcloud → 0 offers
 - name: TotalEnergies
   country: FR
   status: blocked
@@ -137,22 +136,31 @@ companies:
   why: sitemap jsonld:careers.axa.com → no offer page in the sitemap
 - name: Deezer
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: deezer.teamtailor.com
+  postings: 9
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:deezer → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  board: '{company: "Deezer", ats: teamtailor, slug: deezer.teamtailor.com, country: FR}'
 - name: Spendesk
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: career.spendesk.com
+  postings: 16
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:spendesk → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  board: '{company: "Spendesk", ats: teamtailor, slug: career.spendesk.com, country: FR}'
 - name: PayFit
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: careers.payfit.com
+  postings: 12
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:payfit → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  board: '{company: "PayFit", ats: teamtailor, slug: careers.payfit.com, country: FR}'
 - name: ManoMano
   country: FR
   status: not_found
@@ -199,10 +207,13 @@ companies:
   why: url workday:worldline.wd3.myworkdayjobs.com/worldline/Worldline → HTTPStatusError; page → HTTP 429
 - name: Mistral AI
   country: FR
-  status: not_found
+  status: proposed
+  ats: ashby
+  id: mistral.ai
+  postings: 295
   ats_verified: false
   checked: '2026-12-15'
-  why: url ashby:mistral → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.ashbyhq.com → no offer page in the sitemap
+  board: '{company: "Mistral AI", ats: ashby, slug: mistral.ai, country: FR}'
 - name: Clever Cloud
   country: FR
   status: custom
@@ -256,10 +267,10 @@ companies:
   why: page → robots.txt
 - name: Atos / Eviden
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:atos.net → no offer page in the sitemap
+  why: sitemap jsonld:eviden.com → no offer page in the sitemap
 - name: Berger-Levrault
   country: FR
   status: blocked
@@ -290,10 +301,10 @@ companies:
   why: page lever:theodo → ReadTimeout; sitemap jsonld:www.theodo.com → no JobPosting markup
 - name: Talend (Qlik)
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:talend → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:www.qlik.com → no offer page in the sitemap; slug lever:talend → HTTP 404
 - name: Withings
   country: FR
   status: not_found
@@ -302,10 +313,13 @@ companies:
   why: url lever:withings → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
 - name: Contentful France
   country: FR
-  status: not_found
+  status: proposed
+  ats: greenhouse
+  id: contentful
+  postings: 47
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:contentful → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  board: '{company: "Contentful France", ats: greenhouse, slug: contentful, country: FR}'
 - name: Shadow (OVHcloud group)
   country: FR
   status: not_found
@@ -314,10 +328,11 @@ companies:
   why: url lever:shadow → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
 - name: Kyriba
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:kyriba → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: page workday:kyriba.wd5.myworkdayjobs.com/kyriba/Kyriba-Careers → HTTPStatusError; sitemap jsonld:www.kyriba.com →
+    no offer page in the sitemap; slug lever:kyriba → HTTP 404
 - name: CGI France
   country: FR
   status: no_public_feed
@@ -342,28 +357,33 @@ companies:
   board: '{company: "Veeam Software France", ats: jsonld, slug: careers.veeam.com, country: FR}'
 - name: Snyk France
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:snyk → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:snyk.io → no JobPosting markup; slug lever:snykfrance → HTTP 404; slug lever:snyk-france → HTTP 404
 - name: GitLab France
   country: FR
-  status: not_found
+  status: proposed
+  ats: greenhouse
+  id: gitlabcrm
+  postings: 22
   ats_verified: false
   checked: '2026-12-15'
-  why: url ashby:gitlab → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.ashbyhq.com → no offer page in the sitemap
+  board: '{company: "GitLab France", ats: greenhouse, slug: gitlabcrm, country: FR}'
 - name: Elastic France
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:elastic → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:www.elastic.co → no JobPosting markup; slug lever:elasticfrance → HTTP 404; slug lever:elastic-france
+    → HTTP 404
 - name: Miro France
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:miro → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:miro.com → no offer page in the sitemap; slug lever:mirofrance → HTTP 404; slug lever:miro-france →
+    HTTP 404
 - name: Hubee
   country: FR
   status: blocked
@@ -379,10 +399,11 @@ companies:
     → 0 offers
 - name: Nexthink France
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:nexthink → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:nexthink.com → no offer page in the sitemap; slug lever:nexthinkfrance → HTTP 404; slug lever:nexthink-france
+    → HTTP 404
 - name: Malt Community
   country: FR
   status: already_read
@@ -394,10 +415,10 @@ companies:
   why: board déjà lu pour Malt
 - name: Teads
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:teads → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:www.teads.com → no offer page in the sitemap; slug lever:teads → HTTP 404
 - name: Exotec
   country: FR
   status: not_found
@@ -406,10 +427,10 @@ companies:
   why: url lever:exotec → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
 - name: Vade (Hornetsecurity)
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:vade → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:www.hornetsecurity.com → no offer page in the sitemap; slug lever:vade → HTTP 404
 - name: Dassault Aviation
   country: FR
   status: blocked
@@ -418,16 +439,20 @@ companies:
   why: page → robots.txt
 - name: Akeneo
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: careers.akeneo.com
+  postings: 12
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:akeneo → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  board: '{company: "Akeneo", ats: teamtailor, slug: careers.akeneo.com, country: FR}'
 - name: Platform.sh (Upsun)
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: url lever:platform → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+  why: sitemap jsonld:upsun.com → no offer page in the sitemap; slug lever:platformsh → HTTP 404; slug lever:platform-sh →
+    HTTP 404
 - name: Qonto Bank
   country: FR
   status: custom
@@ -443,10 +468,10 @@ companies:
   why: page → robots.txt
 - name: Akkodis
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.akkodis.com → ReadTimeout
+  why: sitemap jsonld:careers.adeccogroup.com → no JobPosting markup
 - name: SII
   country: FR
   status: blocked
@@ -455,10 +480,10 @@ companies:
   why: page → HTTP 403
 - name: Onepoint
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.groupeonepoint.com → no offer page in the sitemap
+  why: url smartrecruiters:onepoint → 0 offers; sitemap jsonld:careers.smartrecruiters.com → no offer page in the sitemap
 - name: Ippon Technologies
   country: FR
   status: proposed
@@ -513,10 +538,10 @@ companies:
   why: sitemap jsonld:careers.expleo.com → no offer page in the sitemap
 - name: Davidson Consulting
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.davidson.fr → no offer page in the sitemap
+  why: sitemap jsonld:www.davidson.fr → no offer page in the sitemap
 - name: Extia
   country: FR
   status: custom
@@ -531,46 +556,53 @@ companies:
   why: page → robots.txt
 - name: Neurones
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.neurones.net → no offer page in the sitemap
+  why: sitemap jsonld:www.neurones.net → no offer page in the sitemap
 - name: Infotel
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:infotel.com → no offer page in the sitemap
+  why: sitemap jsonld:infotel.com → no offer page in the sitemap
 - name: Claranet France
   country: FR
-  status: not_found
+  status: no_public_feed
+  platform: talentsoft
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.claranet.com → no offer page in the sitemap
+  why: page talentsoft:www.claranet.com → HTTP 404; sitemap jsonld:www.claranet.com → no offer page in the sitemap
 - name: Smile
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: jobs.smile.eu
+  postings: 100
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.smile.eu → no offer page in the sitemap
+  board: '{company: "Smile", ats: teamtailor, slug: jobs.smile.eu, country: FR}'
 - name: Squad
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.squad.fr → no offer page in the sitemap
+  why: sitemap jsonld:www.squadgroup.com → no offer page in the sitemap
 - name: Alter Solutions
   country: FR
-  status: not_found
+  status: proposed
+  ats: smartrecruiters
+  id: AlterSolutions
+  postings: 261
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.alter-solutions.com → no JobPosting markup
+  board: '{company: "Alter Solutions", ats: smartrecruiters, slug: AlterSolutions, country: FR}'
 - name: Viveris
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.viveris.fr → no JobPosting markup
+  why: sitemap jsonld:www.viveris.fr → no JobPosting markup
 - name: Publicis Sapient France
   country: FR
   status: custom
@@ -603,10 +635,10 @@ companies:
   why: page → HTTP 404; sitemap jsonld:www.boursobank.com → no offer page in the sitemap
 - name: Amundi
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:about.amundi.com → no offer page in the sitemap
+  why: sitemap jsonld:jobs.amundi.com → no offer page in the sitemap
 - name: Allianz France
   country: FR
   status: not_found
@@ -615,16 +647,17 @@ companies:
   why: page → HTTP 404; sitemap jsonld:careers.allianz.com → no JobPosting markup
 - name: Generali France
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.generali.fr → no offer page in the sitemap
+  why: sitemap jsonld:www.generali.fr → no offer page in the sitemap
 - name: CNP Assurances
   country: FR
-  status: not_found
+  status: no_public_feed
+  platform: talentsoft
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.cnp.fr → no offer page in the sitemap
+  why: page talentsoft:www.cnp.fr → HTTP 404; sitemap jsonld:www.cnp.fr → no offer page in the sitemap
 - name: Covéa
   country: FR
   status: custom
@@ -633,10 +666,10 @@ companies:
   why: sitemap jsonld:www.covea.com → no offer page in the sitemap
 - name: Groupama
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.groupama.com → no offer page in the sitemap
+  why: sitemap jsonld:www.groupama-gan-recrute.com → no offer page in the sitemap
 - name: MAIF
   country: FR
   status: custom
@@ -657,10 +690,14 @@ companies:
   why: page → robots.txt
 - name: AG2R La Mondiale
   country: FR
-  status: not_found
+  status: proposed
+  ats: workday
+  id: ag2rlamondiale.wd3.myworkdayjobs.com/ag2rlamondiale/Candidats
+  postings: 118
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.ag2rlamondiale.fr → no JobPosting markup
+  board: '{company: "AG2R La Mondiale", ats: workday, slug: ag2rlamondiale.wd3.myworkdayjobs.com/ag2rlamondiale/Candidats,
+    country: FR}'
 - name: SCOR
   country: FR
   status: no_public_feed
@@ -685,10 +722,11 @@ companies:
   why: sitemap jsonld:www.rte-france.com → no JobPosting markup
 - name: Enedis
   country: FR
-  status: not_found
+  status: no_public_feed
+  platform: talentsoft
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.enedis.fr → no JobPosting markup
+  why: page talentsoft:www.enedis.fr → HTTP 404; sitemap jsonld:www.enedis.fr → no JobPosting markup
 - name: GRDF
   country: FR
   status: blocked
@@ -721,10 +759,11 @@ companies:
   why: page → HTTP 403
 - name: Getlink
   country: FR
-  status: not_found
+  status: no_public_feed
+  platform: recruitee
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.getlinkgroup.com → no offer page in the sitemap
+  why: sitemap jsonld:jobs.getlinkgroup.com → no offer page in the sitemap
 - name: Transdev
   country: FR
   status: custom
@@ -733,10 +772,10 @@ companies:
   why: sitemap jsonld:www.transdev.com → no JobPosting markup
 - name: Keolis
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.keolis.com → no offer page in the sitemap
+  why: sitemap jsonld:www.keolis.com → no offer page in the sitemap
 - name: Groupe ADP
   country: FR
   status: custom
@@ -745,10 +784,10 @@ companies:
   why: sitemap jsonld:www.parisaeroport.fr → no offer page in the sitemap
 - name: Geodis
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:geodis.com → no offer page in the sitemap
+  why: sitemap jsonld:injob.geodis.com → no offer page in the sitemap
 - name: Accor
   country: FR
   status: proposed
@@ -760,34 +799,38 @@ companies:
   board: '{company: "Accor", ats: jsonld, slug: careers.accor.com, country: FR}'
 - name: Edenred
   country: FR
-  status: not_found
+  status: proposed
+  ats: workday
+  id: wd3.myworkdaysite.com/edenpeople/Edenred_Careers
+  postings: 310
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.edenred.com → no offer page in the sitemap
+  board: '{company: "Edenred", ats: workday, slug: wd3.myworkdaysite.com/edenpeople/Edenred_Careers, country: FR}'
 - name: TF1
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.groupe-tf1.fr → no offer page in the sitemap
+  why: sitemap jsonld:groupe-tf1.fr → no JobPosting markup
 - name: Canal+
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.canalplusgroup.com → no JobPosting markup
+  why: sitemap jsonld:www.canalplusgroup.com → no JobPosting markup
 - name: M6 Group
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.groupem6.fr → no JobPosting markup
+  why: sitemap jsonld:recrutement.groupem6.fr → no offer page in the sitemap
 - name: Legrand
   country: FR
-  status: not_found
+  status: no_public_feed
+  platform: oracle_hcm
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.legrandgroup.com → no offer page in the sitemap
+  why: sitemap jsonld:www.legrand.com → no JobPosting markup
 - name: Valeo
   country: FR
   status: proposed
@@ -835,10 +878,11 @@ companies:
   why: sitemap jsonld:www.eutelsat.com → no offer page in the sitemap
 - name: Soitec
   country: FR
-  status: not_found
+  status: no_public_feed
+  platform: icims
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.soitec.com → no offer page in the sitemap
+  why: sitemap jsonld:careers-soitec.icims.com → no JobPosting markup
 - name: STMicroelectronics
   country: FR
   status: blocked
@@ -884,16 +928,19 @@ companies:
   why: sitemap jsonld:sorare.com → no offer page in the sitemap
 - name: Younited
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.younited.com → no offer page in the sitemap
+  why: sitemap jsonld:younited.com → no offer page in the sitemap
 - name: OpenClassrooms
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: jobs.openclassrooms.com
+  postings: 2
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:openclassrooms.com → no offer page in the sitemap
+  board: '{company: "OpenClassrooms", ats: teamtailor, slug: jobs.openclassrooms.com, country: FR}'
 - name: Lucca
   country: FR
   status: not_found
@@ -902,10 +949,13 @@ companies:
   why: page → HTTP 404; sitemap jsonld:www.lucca.fr → no offer page in the sitemap
 - name: Yousign
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: yousign.teamtailor.com
+  postings: 18
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:yousign.com → no offer page in the sitemap
+  board: '{company: "Yousign", ats: teamtailor, slug: yousign.teamtailor.com, country: FR}'
 - name: Ogury
   country: FR
   status: blocked
@@ -947,16 +997,19 @@ companies:
   why: page → HTTP 404; sitemap jsonld:alice-bob.com → no offer page in the sitemap
 - name: Electra
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: careers.go-electra.com
+  postings: 54
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.go-electra.com → no offer page in the sitemap
+  board: '{company: "Electra", ats: teamtailor, slug: careers.go-electra.com, country: FR}'
 - name: Verkor
   country: FR
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:verkor.com → no offer page in the sitemap
+  why: page lever:verkor → HTTPStatusError; sitemap jsonld:verkor.com → no offer page in the sitemap
 - name: Believe
   country: FR
   status: blocked
@@ -971,10 +1024,13 @@ companies:
   why: page → HTTP 404; sitemap jsonld:www.payplug.com → no offer page in the sitemap
 - name: Mangopay
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: career.mangopay.com
+  postings: 14
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:mangopay.com → no offer page in the sitemap
+  board: '{company: "Mangopay", ats: teamtailor, slug: career.mangopay.com, country: FR}'
 - name: Hugging Face
   country: FR
   status: proposed
@@ -986,10 +1042,13 @@ companies:
   board: '{company: "Hugging Face", ats: workable, slug: huggingface, country: FR}'
 - name: Doctrine
   country: FR
-  status: not_found
+  status: proposed
+  ats: lever
+  id: doctrine
+  postings: 46
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.doctrine.fr → no offer page in the sitemap
+  board: '{company: "Doctrine", ats: lever, slug: doctrine, country: FR}'
 - name: Livestorm
   country: FR
   status: not_found
@@ -998,10 +1057,13 @@ companies:
   why: page → HTTP 404; sitemap jsonld:livestorm.co → no offer page in the sitemap
 - name: Indy
   country: FR
-  status: not_found
+  status: proposed
+  ats: teamtailor
+  id: jobs.indy.fr
+  postings: 8
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.indy.fr → no offer page in the sitemap
+  board: '{company: "Indy", ats: teamtailor, slug: jobs.indy.fr, country: FR}'
 - name: Zama
   country: FR
   status: custom
@@ -1049,10 +1111,11 @@ companies:
   why: sitemap jsonld:www.showpad.com → no offer page in the sitemap
 - name: Teamleader
   country: BE
-  status: not_found
+  status: no_public_feed
+  platform: recruitee
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.teamleader.eu → no offer page in the sitemap
+  why: sitemap jsonld:careers.teamleader.eu → no offer page in the sitemap
 - name: Deliverect
   country: BE
   status: custom
@@ -1061,10 +1124,10 @@ companies:
   why: sitemap jsonld:www.deliverect.com → no JobPosting markup
 - name: Lighthouse
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.mylighthouse.com → no offer page in the sitemap
+  why: sitemap jsonld:www.mylighthouse.com → no offer page in the sitemap
 - name: Unifiedpost
   country: BE
   status: custom
@@ -1103,10 +1166,11 @@ companies:
   why: sitemap jsonld:evs.com → no JobPosting markup
 - name: Materialise
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.materialise.com → no offer page in the sitemap
+  why: page workday:materialise.wd103.myworkdayjobs.com/materialise/Materialise_Jobs → HTTPStatusError; sitemap jsonld:www.materialise.com
+    → no offer page in the sitemap
 - name: Lansweeper
   country: BE
   status: blocked
@@ -1121,16 +1185,16 @@ companies:
   why: page → HTTP 404; sitemap jsonld:www.combell.com → no JobPosting markup
 - name: Inuits
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:inuits.eu → no offer page in the sitemap
+  why: sitemap jsonld:inuits.eu → no offer page in the sitemap
 - name: Cegeka
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.cegeka.com → no JobPosting markup
+  why: sitemap jsonld:www.cegeka.com → no JobPosting markup
 - name: delaware
   country: BE
   status: custom
@@ -1206,10 +1270,11 @@ companies:
   why: page → robots.txt
 - name: Proximus
   country: BE
-  status: not_found
+  status: no_public_feed
+  platform: phenom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.proximus.com → no offer page in the sitemap
+  why: sitemap jsonld:jobs.proximus.com → no JobPosting markup
 - name: Orange Belgium
   country: BE
   status: custom
@@ -1225,16 +1290,16 @@ companies:
   why: sitemap jsonld:www2.telenet.be → no JobPosting markup
 - name: KBC Group
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.kbc.com → no offer page in the sitemap
+  why: sitemap jsonld:www.kbc.be → no offer page in the sitemap
 - name: Belfius
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.belfius.be → no offer page in the sitemap
+  why: sitemap jsonld:www.belfius.be → no offer page in the sitemap
 - name: ING Belgium
   country: BE
   status: proposed
@@ -1258,10 +1323,10 @@ companies:
   why: page → robots.txt
 - name: Argenta
   country: BE
-  status: not_found
+  status: custom
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.argenta.be → no JobPosting markup
+  why: sitemap jsonld:www.argenta.be → no JobPosting markup
 - name: Ethias
   country: BE
   status: custom
@@ -1276,10 +1341,11 @@ companies:
   why: sitemap jsonld:ag.be → no offer page in the sitemap
 - name: Isabel Group
   country: BE
-  status: not_found
+  status: no_public_feed
+  platform: recruitee
   ats_verified: false
   checked: '2026-12-15'
-  why: page → HTTP 404; sitemap jsonld:www.isabelgroup.eu → no offer page in the sitemap
+  why: sitemap jsonld:careers.isabel.eu → no offer page in the sitemap
 - name: Canonical
   country: UK
   status: proposed
