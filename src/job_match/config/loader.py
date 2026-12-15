@@ -21,6 +21,7 @@ from job_match.config.schema import (
     Filters,
     FTSearch,
     FundingConfig,
+    GeographyConfig,
     JMSConfig,
     JobsConfig,
     LeadFilterConfig,
@@ -271,6 +272,7 @@ def load_settings(path: Path) -> Settings:
         raw_payloads=_parse_raw_payloads(raw.get("raw_payloads"), path),
         outage_guard=_parse_outage_guard(raw.get("outage_guard"), path),
         archive=_parse_archive(raw.get("archive"), path),
+        geography=_parse_geography(raw.get("geography"), path),
         ai=_parse_ai(raw.get("ai"), path),
         documents=_parse_documents(raw.get("documents"), path),
     )
@@ -584,6 +586,26 @@ def _parse_outage_guard(value: object, path: Path) -> OutageGuardConfig:
             raise ConfigError(f"outage_guard.{key} must be a number between 0 and 1 (in {path})")
         out[key] = float(v)
     return OutageGuardConfig(**out)
+
+
+def _parse_geography(value: object, path: Path) -> GeographyConfig:
+    """`geography.belgium`: Belgian places by name, any language ("Gent", "Brussels",
+    "Wallonie", "Belgique"); each must be one normalization/countries.py knows, so a typo
+    fails the load instead of silently rejecting every Belgian offer."""
+    from job_match.normalization.countries import resolve_belgian_target
+
+    raw = _mapping(value, "geography", path)
+    d = GeographyConfig()
+    targets: list[str] = []
+    for name in _str_list(raw.get("belgium"), "geography.belgium", path):
+        found = resolve_belgian_target(name)
+        if found is None:
+            raise ConfigError(f"geography.belgium: unknown Belgian place {name!r} (in {path})")
+        targets.append(found[0])
+    remote = raw.get("remote_uk_europe", d.remote_uk_europe)
+    if not isinstance(remote, bool):
+        raise ConfigError(f"geography.remote_uk_europe must be true or false (in {path})")
+    return GeographyConfig(belgium=tuple(dict.fromkeys(targets)), remote_uk_europe=remote)
 
 
 def _parse_archive(value: object, path: Path) -> ArchiveConfig:

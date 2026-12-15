@@ -314,6 +314,21 @@ class OutageGuardConfig:
     board_min_previous: int = 5
 
 
+@dataclass(frozen=True)
+class GeographyConfig:
+    """Beyond France (ADR 0032), `geography` in settings.yaml.
+
+    `belgium`: the Belgian places the location gate keeps, as canonical keys of
+    normalization/countries.py (`belgique` = the whole country, `bruxelles` / `wallonie` /
+    `flandre` = a region, else a city). Empty: Belgium is abroad, as before.
+    `remote_uk_europe`: a job located in the UK or Europe-wide passes when it is fully
+    remote and open to a France-based candidate (eligibility/remote.py); off, every such
+    job is rejected on LOCATION."""
+
+    belgium: tuple[str, ...] = ()
+    remote_uk_europe: bool = True
+
+
 @dataclass
 class ArchiveConfig:
     """Auto-archive of stale « À candidater » applications (ADR 0028). Derived at display
@@ -417,5 +432,6 @@ class Settings:
     raw_payloads: RawPayloadsConfig = field(default_factory=RawPayloadsConfig)
     outage_guard: OutageGuardConfig = field(default_factory=OutageGuardConfig)
     archive: ArchiveConfig = field(default_factory=ArchiveConfig)
+    geography: GeographyConfig = field(default_factory=GeographyConfig)
     ai: AiConfig = field(default_factory=AiConfig)
     documents: DocumentsConfig = field(default_factory=DocumentsConfig)

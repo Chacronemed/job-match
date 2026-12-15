@@ -5,7 +5,8 @@
   /* RejectionReason (domain/models.py) and the source keys, as the rest of the page says them. */
   var REASON_TEXT = {
     EXPERIENCE: "trop d’expérience demandée", CONTRACT: "contrat", LOCATION: "lieu", TITLE: "intitulé",
-    NOT_RELEVANT: "hors sujet", RESERVED_RQTH: "réservée RQTH", ROME: "hors métier (code ROME)"
+    NOT_RELEVANT: "hors sujet", RESERVED_RQTH: "réservée RQTH", ROME: "hors métier (code ROME)",
+    REMOTE_UK_ONLY: "remote réservé au Royaume-Uni"
   };
   var SOURCE_TEXT = { france_travail: "France Travail", adzuna: "Adzuna", jooble: "Jooble", ats: "Pages carrière" };
   /* The same words as adapters/jobs/workday.py STATUS_TEXT (a test keeps them equal). */

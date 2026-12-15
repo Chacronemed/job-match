@@ -57,6 +57,9 @@ class RejectionReason(StrEnum):
     # (France Travail's ROME code, `eligibility.rome_codes`).
     ROME = "ROME"
     RESERVED_RQTH = "RESERVED_RQTH"  # reserved for RQTH / BOETH holders
+    # A fully remote job located in the UK that requires living there or the right to work
+    # there (eligibility/remote.py, ADR 0032): not open to a France-based candidate.
+    REMOTE_UK_ONLY = "REMOTE_UK_ONLY"
 
 
 class WorkplaceType(StrEnum):
@@ -115,6 +118,10 @@ class EligibilityResult:
     end_client: str | None = None
     # The occupation code that got the offer rejected with ROME (None otherwise).
     occupation_code: str | None = None
+    # A job located in the UK or Europe-wide (eligibility/remote.py): open / uk_only /
+    # to_verify / not_remote, and the sentence that decided; None for any other job.
+    remote: str | None = None
+    remote_evidence: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
