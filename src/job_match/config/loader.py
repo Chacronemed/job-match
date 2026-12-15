@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -84,7 +85,8 @@ def load_aliases(path: Path) -> dict[str, list[str]]:
     }
 
 
-_ATS_NAMES = ("greenhouse", "lever", "ashby", "smartrecruiters", "workday", "talentsoft")
+_ATS_NAMES = ("greenhouse", "lever", "ashby", "smartrecruiters", "workday", "talentsoft",
+              "teamtailor", "recruitee", "workable", "personio", "jsonld")
 COUNTRIES = ("FR", "BE", "UK")  # the markets of companies and boards (ADR 0032)
 _PAGED_ATS = ("workday", "smartrecruiters")  # a listing, then one detail call per posting
 _SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -95,7 +97,11 @@ _WORKDAY_RE = re.compile(
 # Talentsoft: the career site's own host (`recrutement.airfrance.com`), called as is, so a
 # plain lowercase host name and nothing else (no port, no path, no IP address).
 _TALENTSOFT_RE = re.compile(r"^(?=.{4,253}$)[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
-_SLUG_PATTERNS = {"workday": _WORKDAY_RE, "talentsoft": _TALENTSOFT_RE}
+# Recruitee / Personio: the company's subdomain on the ATS's own domain.
+_SUBDOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+_SLUG_PATTERNS = {"workday": _WORKDAY_RE, "talentsoft": _TALENTSOFT_RE,
+                  "teamtailor": _TALENTSOFT_RE, "jsonld": _TALENTSOFT_RE,
+                  "recruitee": _SUBDOMAIN_RE, "personio": _SUBDOMAIN_RE}
 
 
 def load_ats_boards(path: Path) -> list[AtsBoard]:
@@ -114,6 +120,7 @@ def load_ats_boards(path: Path) -> list[AtsBoard]:
     if not isinstance(entries, list):
         raise ConfigError(f"ATS boards file must have a `boards` list: {path}")
     boards: list[AtsBoard] = []
+    seen: set[tuple[str, str]] = set()
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
             raise ConfigError(f"boards[{i}] must be a mapping in {path}")
@@ -133,9 +140,38 @@ def load_ats_boards(path: Path) -> list[AtsBoard]:
         country = str(entry.get("country") or "FR").strip().upper()
         if country not in COUNTRIES:
             raise ConfigError(f"boards[{i}].country must be one of {COUNTRIES} in {path}")
+        sitemap, path_filter = _jsonld_fields(entry, ats, slug, f"boards[{i}] in {path}")
+        if (ats, slug) in seen:
+            raise ConfigError(f"boards[{i}]: {ats} board {slug!r} is listed twice in {path}")
+        seen.add((ats, slug))
         boards.append(AtsBoard(company=company, ats=ats, slug=slug, max_postings=cap,
-                               frequency_days=every, country=country))
+                               frequency_days=every, country=country, sitemap=sitemap,
+                               path_filter=path_filter))
     return boards
+
+
+def _jsonld_fields(entry: dict, ats: str, host: str,
+                   where: str) -> tuple[str | None, str | None]:
+    """A JSON-LD board's `sitemap` (https, on the board's host: nothing else is fetched)
+    and `path_filter` (a regex, compiled here so a bad one fails at load time)."""
+    sitemap = str(entry.get("sitemap") or "").strip() or None
+    path_filter = str(entry.get("path_filter") or "").strip() or None
+    if ats != "jsonld":
+        if sitemap or path_filter:
+            raise ConfigError(f"{where}: sitemap / path_filter are for jsonld boards only")
+        return None, None
+    if sitemap is not None:
+        parts = urlsplit(sitemap)
+        if parts.scheme != "https" or parts.hostname != host:
+            raise ConfigError(f"{where}: sitemap must be an https URL on {host}")
+    if path_filter is not None:
+        try:
+            re.compile(path_filter)
+        except re.error as exc:
+            raise ConfigError(f"{where}: path_filter is not a valid regex: {exc}") from None
+        if len(path_filter) > 200:
+            raise ConfigError(f"{where}: path_filter is too long")
+    return sitemap, path_filter
 
 
 def load_companies(path: Path) -> list[TargetCompany]:

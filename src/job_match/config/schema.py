@@ -66,7 +66,8 @@ class AtsBoard:
     """One company career board behind a public ATS JSON endpoint (config/ats_boards.yaml)."""
 
     company: str
-    ats: str   # greenhouse | lever | ashby | smartrecruiters | workday | talentsoft | ...
+    ats: str   # greenhouse | lever | ashby | smartrecruiters | workday | talentsoft |
+    #            teamtailor | recruitee | workable | personio | jsonld
     slug: str  # the board's identifier in the ATS URL; Workday: <host>/<tenant>/<site>;
     #            Talentsoft, Teamtailor, JSON-LD: the career site's host
     max_postings: int | None = None  # paged boards: listing cap (None = 100)
@@ -74,6 +75,10 @@ class AtsBoard:
     # The market the board is read for (FR / BE / UK, ADR 0032): the country SmartRecruiters
     # and Workday are asked for, and the run summary's coverage per country.
     country: str = "FR"
+    # JSON-LD boards only: the sitemap to read (default: the ones robots.txt names, else
+    # /sitemap.xml) and a regex an offer page's path matches (default: jsonld.OFFER_PATH).
+    sitemap: str | None = None
+    path_filter: str | None = None
 
 
 @dataclass(frozen=True)

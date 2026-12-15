@@ -89,3 +89,43 @@ def test_a_board_names_its_market(tmp_path):
                     encoding="utf-8")
     with pytest.raises(ConfigError):
         load_ats_boards(path)
+
+
+def test_the_new_board_types_and_their_slugs(tmp_path):
+    path = tmp_path / "ats_boards.yaml"
+    path.write_text(
+        "boards:\n"
+        "  - {company: A, ats: teamtailor, slug: jobs.example.be, country: BE}\n"
+        "  - {company: B, ats: recruitee, slug: exemple}\n"
+        "  - {company: C, ats: workable, slug: Exemple-Remote, country: UK}\n"
+        "  - {company: D, ats: personio, slug: exemple-gmbh}\n"
+        "  - {company: E, ats: jsonld, slug: careers.example.org,\n"
+        "     sitemap: 'https://careers.example.org/jobs.xml', path_filter: '^/offres/'}\n",
+        encoding="utf-8")
+    boards = load_ats_boards(path)
+    assert [b.ats for b in boards] == ["teamtailor", "recruitee", "workable", "personio",
+                                       "jsonld"]
+    assert (boards[4].sitemap, boards[4].path_filter) == (
+        "https://careers.example.org/jobs.xml", "^/offres/")
+
+
+@pytest.mark.parametrize("entry", [
+    "{company: X, ats: recruitee, slug: Exemple.com}",          # a subdomain, lowercase
+    "{company: X, ats: teamtailor, slug: 'https://x.com/jobs'}",  # a host, not a URL
+    "{company: X, ats: jsonld, slug: x.example.org, sitemap: 'https://evil.example/s.xml'}",
+    "{company: X, ats: jsonld, slug: x.example.org, path_filter: '(unclosed'}",
+    "{company: X, ats: lever, slug: x, path_filter: '/jobs/'}",
+])
+def test_bad_new_board_entries_are_refused(tmp_path, entry):
+    path = tmp_path / "ats_boards.yaml"
+    path.write_text(f"boards:\n  - {entry}\n", encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_ats_boards(path)
+
+
+def test_a_board_listed_twice_is_refused(tmp_path):
+    path = tmp_path / "ats_boards.yaml"
+    path.write_text("boards:\n  - {company: X, ats: lever, slug: x}\n"
+                    "  - {company: Y, ats: lever, slug: x}\n", encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_ats_boards(path)

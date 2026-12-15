@@ -50,6 +50,16 @@ detail call; the listing is never complete, so a missing id is UNKNOWN, never CL
 
     talentsoft       GET https://<host>/handlers/offerRss.ashx?LCID=1036   (slug = <host>)
 
+Belgium and remote UK / Europe (ADR 0032) brought five more, each read by its own module,
+all complete listings with descriptions inlined, robots.txt read first (robots.py):
+
+    teamtailor       GET https://<host>/jobs.rss?per_page=100&offset=n     (teamtailor.py)
+    recruitee        GET https://<slug>.recruitee.com/api/offers/            (recruitee.py)
+    workable         GET https://apply.workable.com/api/v1/widget/accounts/<slug>?details=true
+    personio         GET https://<slug>.jobs.personio.de/xml?language=fr|en  (personio.py)
+    jsonld           the sitemap of <host>, then each new offer page's JSON-LD JobPosting
+                     block, `max_postings` pages per run at most (jsonld.py)
+
 The Greenhouse / Lever / Ashby shapes follow the provider modules of career-ops
 (https://github.com/career-ops-hq/career-ops, `providers/greenhouse.mjs`, `lever.mjs`,
 `ashby.mjs`; MIT License, Copyright (c) 2026 Santiago Fernández de Valderrama), read for
@@ -97,6 +107,7 @@ The board id is the slug, except Workday's `<host>/<tenant>/<site>`, which becom
 `<tenant>.<site>` (the tracking key allows no `/`).
 """
 import logging
+import re
 import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
@@ -107,7 +118,14 @@ from urllib.parse import urlsplit
 import httpx
 
 from job_match.adapters.http import HttpClient, retry_after_seconds
-from job_match.adapters.jobs import talentsoft
+from job_match.adapters.jobs import (
+    jsonld,
+    personio,
+    recruitee,
+    talentsoft,
+    teamtailor,
+    workable,
+)
 from job_match.adapters.jobs import workday as wd
 from job_match.adapters.jobs.base import (
     HealthStatus,
@@ -116,6 +134,8 @@ from job_match.adapters.jobs.base import (
     RawItem,
     RequestStats,
 )
+from job_match.adapters.jobs.feeds import url_id
+from job_match.adapters.robots import Robots
 from job_match.config.schema import AtsBoard, WorkdayConfig
 from job_match.domain.models import Job, WorkplaceType
 from job_match.normalization.contract import parse_contract_type
@@ -135,8 +155,20 @@ ENDPOINTS: dict[str, str] = {
     "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{slug}/postings",
     "workday": "https://{host}/wday/cxs/{tenant}/{site}/jobs",
     "talentsoft": talentsoft.FEED_URL,
+    "teamtailor": teamtailor.FEED_URL,
+    "recruitee": recruitee.API_URL,
+    "workable": workable.API_URL,
+    "personio": personio.FEED_URL,
+    "jsonld": "https://{host}/sitemap.xml",
 }
 PAGED_ATS = ("workday", "smartrecruiters")
+# Boards whose host's robots.txt is read first (ADR 0032): a career site's own host or a
+# feed on it. The JSON APIs of ADR 0020 are read as before.
+ROBOTS_ATS = ("teamtailor", "recruitee", "workable", "personio", "jsonld")
+HOST_ATS = ("talentsoft", "teamtailor", "jsonld")  # slug = the career site's host
+TEAMTAILOR_MAX_PAGES = 5  # 500 jobs: far more than any board seen
+_HTML = "text/html,application/xhtml+xml;q=0.9"
+_XML = "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8"
 DEFAULT_MAX_POSTINGS = 100  # per paged board and run: the newest French postings
 WORKDAY_PAGE = wd.PAGE
 SMARTRECRUITERS_PAGE = 100
@@ -171,8 +203,11 @@ def board_url(board: AtsBoard) -> str:
     if board.ats == "workday":
         host, tenant, site = board.slug.split("/", 2)
         return ENDPOINTS["workday"].format(host=host, tenant=tenant, site=site)
-    if board.ats == "talentsoft":
-        return ENDPOINTS["talentsoft"].format(host=board.slug)
+    if board.ats in HOST_ATS:
+        return ENDPOINTS[board.ats].format(host=board.slug)
+    if board.ats == "personio":
+        return ENDPOINTS["personio"].format(
+            slug=board.slug, language=personio.LANGUAGE.get(board.country, "en"))
     return ENDPOINTS[board.ats].format(slug=board.slug)
 
 
@@ -180,6 +215,12 @@ class _Listing(NamedTuple):
     jobs: list[dict]
     available: int | None  # what the board says it has (French only for the paged ATS)
     complete: bool         # every posting listed: a missing id means closed
+    # Every id the board lists, when it lists more than `jobs` holds (JSON-LD: the sitemap
+    # names every offer page, only the new ones are read). None: the ids of `jobs`.
+    ids: frozenset[str] | None = None
+
+    def listed_ids(self) -> set[str]:
+        return set(self.ids) if self.ids is not None else {str(j["id"]) for j in self.jobs}
 
 
 @dataclass
@@ -247,6 +288,8 @@ class AtsBoardSource:
         self._sleep = sleep
         self._clock = clock
         self._last_request: dict[str, float] = {}  # host → monotonic time of its last call
+        self._host_interval: dict[str, float] = {}  # host → its robots.txt Crawl-delay
+        self._robots = Robots(self._fetch_text)
         self._api_calls = 0
         self._attempted = 0
         self._failed = 0
@@ -324,7 +367,7 @@ class AtsBoardSource:
 
     def _throttle(self, url: str) -> None:
         host = urlsplit(url).hostname or ""
-        interval = self._min_interval
+        interval = max(self._min_interval, self._host_interval.get(host, 0.0))
         if host.endswith(WORKDAY_DOMAIN):  # one queue for every tenant
             host, interval = WORKDAY_DOMAIN, self._workday.request_delay_seconds
         last = self._last_request.get(host)
@@ -336,17 +379,17 @@ class AtsBoardSource:
 
     def _call(self, method: str, url: str, label: str, *,
               decode: Callable[[httpx.Response], Any] | None = None,
+              accept: str | None = None,
               **kwargs: Any) -> tuple[int | None, Any]:
         """(HTTP status, decoded body): (None, None) on a network error, (404, None) for a
         404, (status, None) for any other error status. Logged, never raised. `decode`
-        reads a body that is not JSON (Talentsoft's feed)."""
+        reads a body that is not JSON (a feed, a page), `accept` says what is expected."""
         if (urlsplit(url).hostname or "").endswith(WORKDAY_DOMAIN):
             return self._call_workday(method, url, label, **kwargs)
         self._attempted += 1
         try:
             self._throttle(url)
-            headers = {"Accept": "application/json" if decode is None
-                       else "application/rss+xml, application/xml;q=0.9"}
+            headers = {"Accept": accept or ("application/json" if decode is None else _XML)}
             if method == "POST":
                 resp = self._http.post(url, headers=headers, **kwargs)
             else:
@@ -476,6 +519,28 @@ class AtsBoardSource:
             return None
         return self._tenants.get(board.slug.split("/", 1)[0])
 
+    def _fetch_text(self, url: str) -> tuple[int | None, str | None]:
+        """robots.txt for `Robots`: through `_call`, so it is paced and counted."""
+        return self._call("GET", url, "robots.txt", decode=lambda resp: resp.text,
+                          accept="text/plain")
+
+    def _allowed(self, url: str, label: str) -> bool:
+        """robots.txt lets this client read `url`, at a pace it can keep. A refusal is the
+        board's reason in the run summary; nothing is fetched."""
+        if not self._robots.allowed(url):
+            logger.warning("%s: %s: robots.txt disallows %s, not read",
+                           self.name, label, urlsplit(url).path or "/")
+            self._last_failure = "interdit par robots.txt"
+            return False
+        delay = self._robots.crawl_delay(url)
+        if delay is not None:
+            if delay > jsonld.MAX_CRAWL_DELAY:
+                logger.warning("%s: %s: Crawl-delay %.0fs, not read", self.name, label, delay)
+                self._last_failure = f"Crawl-delay {delay:.0f} s, trop lent"
+                return False
+            self._host_interval[urlsplit(url).hostname or ""] = delay
+        return True
+
     def _json(self, method: str, url: str, label: str, **kwargs: Any) -> Any:
         """The decoded body, or None when the call failed (logged, never raised)."""
         return self._call(method, url, label, **kwargs)[1]
@@ -489,6 +554,19 @@ class AtsBoardSource:
             return self._list_smartrecruiters(board)
         if board.ats == "talentsoft":
             return self._list_talentsoft(board)
+        if board.ats == "jsonld":  # robots.txt asked for each sitemap and page
+            return self._list_jsonld(board)
+        if board.ats in ROBOTS_ATS and not self._allowed(board_url(board),
+                                                         f"{board.ats}/{board.slug}"):
+            return None
+        if board.ats == "teamtailor":
+            return self._list_teamtailor(board)
+        if board.ats == "recruitee":
+            return self._list_recruitee(board)
+        if board.ats == "workable":
+            return self._list_workable(board)
+        if board.ats == "personio":
+            return self._list_personio(board)
         label = f"{board.ats}/{board.slug}"
         body = self._json("GET", board_url(board), label)
         if body is None:
@@ -621,6 +699,134 @@ class AtsBoardSource:
             return None
         return _Listing(jobs, len(jobs), False)
 
+    def _list_teamtailor(self, board: AtsBoard) -> _Listing | None:
+        """The feed, a hundred jobs a page; complete once a page comes back short."""
+        label = f"teamtailor/{board.slug}"
+        jobs: dict[str, dict] = {}
+        complete = False
+        for page in range(TEAMTAILOR_MAX_PAGES):
+            _status, items = self._call(
+                "GET", board_url(board), label,
+                params={"per_page": teamtailor.PAGE, "offset": page * teamtailor.PAGE},
+                decode=lambda resp: teamtailor.parse_feed(resp.content))
+            if items is None:
+                if not jobs:
+                    return None
+                break
+            new = [i for i in items if i["id"] not in jobs]
+            jobs.update((i["id"], i) for i in new)
+            if len(items) < teamtailor.PAGE or not new:
+                complete = True
+                break
+        return _Listing(list(jobs.values()), len(jobs), complete)
+
+    def _list_recruitee(self, board: AtsBoard) -> _Listing | None:
+        status, body = self._call("GET", board_url(board), f"recruitee/{board.slug}")
+        if status == 401:  # the Careers Site token, required from 2027-02-10
+            self._last_failure = "jeton exigé par Recruitee (depuis le 10/02/2027)"
+            return None
+        offers = recruitee.offers(body) if body is not None else None
+        if offers is None:
+            if body is not None:
+                logger.warning("%s: recruitee/%s: unexpected payload shape, skipped",
+                               self.name, board.slug)
+            return None
+        return _Listing(offers, len(offers), True)
+
+    def _list_workable(self, board: AtsBoard) -> _Listing | None:
+        body = self._json("GET", board_url(board), f"workable/{board.slug}")
+        jobs = workable.jobs(body) if body is not None else None
+        if jobs is None:
+            if body is not None:
+                logger.warning("%s: workable/%s: unexpected payload shape, skipped",
+                               self.name, board.slug)
+            return None
+        return _Listing(jobs, len(jobs), True)
+
+    def _list_personio(self, board: AtsBoard) -> _Listing | None:
+        _status, jobs = self._call(
+            "GET", board_url(board), f"personio/{board.slug}",
+            decode=lambda resp: personio.parse_feed(resp.content))
+        if jobs is None:
+            return None
+        return _Listing(jobs, len(jobs), True)
+
+    def _sitemap_pages(self, board: AtsBoard) -> tuple[dict[str, str], bool] | None:
+        """Offer page URL → lastmod, from the board's sitemap (its own `sitemap`, else the
+        ones robots.txt names on the host, else /sitemap.xml), and whether every sitemap
+        was read. None when none could be."""
+        host = board.slug
+        label = f"jsonld/{host}"
+        pattern = re.compile(board.path_filter) if board.path_filter else jsonld.OFFER_PATH
+        queue = [board.sitemap] if board.sitemap else (
+            [u for u in self._robots.sitemaps(f"https://{host}/")
+             if urlsplit(u).hostname == host] or [board_url(board)])
+        pages: dict[str, str] = {}
+        complete, read = True, 0
+        while queue:
+            url = queue.pop(0)
+            if read >= jsonld.MAX_SITEMAPS:
+                complete = False
+                break
+            if not self._allowed(url, label):
+                complete = False
+                continue
+            read += 1
+            _status, entries = self._call(
+                "GET", url, f"{label} sitemap", accept=_XML,
+                decode=lambda resp: jsonld.sitemap_entries(resp.content))
+            if entries is None:
+                complete = False
+                continue
+            found, nested = entries
+            for loc, lastmod in found:
+                parts = urlsplit(loc)
+                if parts.hostname == host and pattern.search(parts.path):
+                    pages.setdefault(loc, lastmod)
+            nested = [u for u in nested if urlsplit(u).hostname == host]
+            # The offer sitemaps first when an index splits the site by kind.
+            nested.sort(key=lambda u: jsonld.OFFER_PATH.search(urlsplit(u).path) is None
+                        and re.search(r"job|offre|emploi|vacan|career", u, re.I) is None)
+            queue.extend(nested)
+        if not pages and not complete:
+            return None
+        return pages, complete
+
+    def _list_jsonld(self, board: AtsBoard) -> _Listing | None:
+        """The sitemap's offer pages; each new one read for its JobPosting block, the
+        newest first, `max_postings` pages per run at most. A page whose offer has passed
+        its `validThrough` counts as not listed."""
+        label = f"jsonld/{board.slug}"
+        found = self._sitemap_pages(board)
+        if found is None:
+            return None
+        pages, complete = found
+        cap = board.max_postings or jsonld.DEFAULT_MAX_PAGES
+        if self._max_results is not None:
+            cap = min(cap, self._max_results)
+        ids = {url_id(url): url for url in pages}
+        jobs: list[dict] = []
+        read = 0
+        for url, _lastmod in sorted(pages.items(), key=lambda kv: kv[1] or "", reverse=True):
+            pid = url_id(url)
+            if f"jsonld:{board.slug}:{pid}" in self._known:
+                continue  # read on an earlier run; the sitemap still lists it
+            if read >= cap:
+                break
+            if not self._allowed(url, label):
+                continue
+            read += 1
+            _status, html = self._call("GET", url, f"{label} page", accept=_HTML,
+                                       decode=_page_text)
+            postings = jsonld.job_postings(html) if html else []
+            if not postings:
+                continue  # not an offer page after all, or unreadable
+            if jsonld.is_expired(postings[0]):
+                ids.pop(pid, None)
+                continue
+            jobs.append({**postings[0], "id": pid, "_jm_page": url})
+        return _Listing(jobs, len(ids), complete, frozenset(ids))
+
     def _detail(self, board: AtsBoard, item: dict) -> dict | None:
         """The detail payload of one Workday / SmartRecruiters posting, or None."""
         if board.ats == "workday":
@@ -666,8 +872,8 @@ class AtsBoardSource:
                     self._query_stats.append(
                         QueryStat(board_id(board), board.ats, 0, None, self.name))
                 continue
-            self._board_ids[key] = ({str(j["id"]) for j in listing.jobs}, listing.complete)
-            self._listed[key] = len(listing.jobs)
+            self._board_ids[key] = (listing.listed_ids(), listing.complete)
+            self._listed[key] = len(listing.listed_ids())
             fetched = skipped = filtered = known = 0
             for item in listing.jobs:
                 if board.ats == "ashby" and item.get("isListed") is False:
@@ -705,7 +911,7 @@ class AtsBoardSource:
             self._health[key] = {
                 "status": HealthStatus.DEGRADED if skipped else HealthStatus.OK,
                 "reason": f"{skipped} fiche(s) non lue(s)" if skipped else "",
-                "listed": len(listing.jobs), "fetched": fetched}
+                "listed": self._listed[key], "fetched": fetched}
             if tenant is not None:
                 tenant.listed, tenant.fetched = len(listing.jobs), fetched
             self._query_stats.append(
@@ -725,10 +931,16 @@ class AtsBoardSource:
     def to_job(self, raw: RawItem) -> Job:
         ats, bid = str(raw[BOARD_KEY]).split(":", 1)
         company = str(raw.get(COMPANY_KEY) or raw.get("company_name") or bid)
-        mapper = {"greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby,
-                  "workday": _workday, "smartrecruiters": _smartrecruiters,
-                  "talentsoft": _talentsoft}[ats]
+        mapper: Callable[[dict], _Mapped] = {
+            "greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby,
+            "workday": _workday, "smartrecruiters": _smartrecruiters,
+            "talentsoft": _talentsoft, "teamtailor": teamtailor.map_item,
+            "recruitee": recruitee.map_item, "workable": workable.map_item,
+            "personio": lambda item: personio.map_item(item, bid),
+            "jsonld": jsonld.map_item}[ats]
         title, url, location, workplace, contract_hint, description = mapper(raw)
+        declared = {"personio": personio.declared_experience,
+                    "jsonld": jsonld.declared_experience}.get(ats)
         return Job(
             source=self.name,
             source_job_id=f"{ats}:{bid}:{raw['id']}",
@@ -742,6 +954,7 @@ class AtsBoardSource:
             published_at=_published_at(ats, raw),
             collected_at=datetime.now(UTC),
             search_query=bid,
+            declared_experience=declared(raw) if declared else None,
         )
 
     # ------------------------------------------------------------------ closure
@@ -763,8 +976,7 @@ class AtsBoardSource:
                 return OfferStatus.UNKNOWN  # no longer configured: nothing to ask
             listing = self._list_board(board)
             self._board_ids[key] = (
-                None if listing is None
-                else ({str(j["id"]) for j in listing.jobs}, listing.complete)
+                None if listing is None else (listing.listed_ids(), listing.complete)
             )
         seen = self._board_ids[key]
         if seen is None:
@@ -926,6 +1138,13 @@ def _talentsoft(raw: dict) -> _Mapped:
     return title, url, location, WorkplaceType.UNKNOWN, contract, description
 
 
+def _page_text(resp: httpx.Response) -> str:
+    """An offer page's HTML; a page past `MAX_PAGE_BYTES` is not read."""
+    if len(resp.content) > jsonld.MAX_PAGE_BYTES:
+        raise ValueError("page too large")
+    return resp.text
+
+
 def _dedupe(values: list[str]) -> list[str]:
     seen: list[str] = []
     for v in values:
@@ -942,7 +1161,9 @@ def _workplace(value: Any) -> WorkplaceType:
 def _published_at(ats: str, raw: dict) -> datetime | None:
     value = {"greenhouse": raw.get("first_published"), "lever": raw.get("createdAt"),
              "ashby": raw.get("publishedAt"), "smartrecruiters": raw.get("releasedDate"),
-             "talentsoft": raw.get("published"),
+             "talentsoft": raw.get("published"), "teamtailor": raw.get("published"),
+             "recruitee": recruitee.published(raw), "workable": raw.get("published_on"),
+             "personio": raw.get("created_at"), "jsonld": raw.get("datePosted"),
              "workday": (raw.get(DETAIL_KEY) or {}).get("startDate")}.get(ats)
     if value in (None, ""):
         return None
