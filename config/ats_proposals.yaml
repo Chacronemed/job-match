@@ -1,0 +1,1493 @@
+# Written by `job-match discover-ats` (ADR 0032). Do not edit: re-run the command.
+# Proposals only: no source reads this file. A `proposed` board is checked by hand
+# (the company's own board? the right country?), then its `board` line is pasted
+# into config/ats_boards.yaml and `ats_verified: true` set in companies.yaml.
+checked_at: '2026-12-15T13:48:07+01:00'
+companies:
+- name: Dassault Systèmes
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: www.3ds.com
+  postings: 572
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Dassault Systèmes", ats: jsonld, slug: www.3ds.com, country: FR}'
+- name: OVHcloud
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:careers.ovhcloud.com → no offer page in the sitemap; slug smartrecruiters:ovhcloud
+    → 0 offers
+- name: TotalEnergies
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:totalenergies.wd3.myworkdayjobs.com/totalenergies/TotalEnergies → HTTPStatusError; page → HTTP 429
+- name: BNP Paribas
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Société Générale
+  country: FR
+  status: no_public_feed
+  platform: taleo
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:careers.societegenerale.com → no JobPosting markup
+- name: Crédit Agricole CIB / GIE
+  country: FR
+  status: no_public_feed
+  platform: talentsoft
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page talentsoft:groupecreditagricole.jobs → HTTP 404; sitemap jsonld:groupecreditagricole.jobs → no offer page in the
+    sitemap
+- name: BPCE (Banque Populaire Caisse d'Épargne)
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Criteo
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403; slug greenhouse:criteo → HTTP 404
+- name: Amadeus
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:jobs.amadeus.com → no offer page in the sitemap
+- name: Safran
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:safran.wd3.myworkdayjobs.com/safran/Safran_Careers → HTTPStatusError; page → HTTP 429
+- name: EDF
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Schneider Electric
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:schneiderelectric.wd3.myworkdayjobs.com/schneiderelectric/SchneiderPositions → HTTPStatusError; page →
+    HTTP 429
+- name: Stellantis
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:stellantis.wd3.myworkdayjobs.com/stellantis/Stellantis_Careers → HTTPStatusError; page → HTTP 429
+- name: L'Oréal
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: careers.loreal.com
+  postings: 1461
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "L''Oréal", ats: jsonld, slug: careers.loreal.com, country: FR}'
+- name: Orange
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: orange.jobs
+  postings: 500
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Orange", ats: jsonld, slug: orange.jobs, country: FR}'
+- name: Bouygues Telecom
+  country: FR
+  status: no_public_feed
+  platform: talentsoft
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: SNCF Connect & Tech
+  country: FR
+  status: no_public_feed
+  platform: jobs_net
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: CMA CGM
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Axa
+  country: FR
+  status: no_public_feed
+  platform: icims
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:careers.axa.com → no offer page in the sitemap
+- name: Deezer
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:deezer → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Spendesk
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:spendesk → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: PayFit
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:payfit → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: ManoMano
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:manomano → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Kering
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:kering.wd3.myworkdayjobs.com/kering/Kering → 0 offers; sitemap jsonld:kering.wd3.myworkdayjobs.com → no
+    offer page in the sitemap
+- name: Hermès
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:talents.hermes.com → no offer page in the sitemap
+- name: Carrefour
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Leroy Merlin / Adeo
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt; slug smartrecruiters:leroymerlinadeo → 0 offers; slug smartrecruiters:leroy-merlin-adeo → 0 offers
+- name: Capgemini
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:capgemini.wd3.myworkdayjobs.com/capgemini/careers → HTTP 422; page → HTTP 500; sitemap jsonld:capgemini.wd3.myworkdayjobs.com
+    → no offer page in the sitemap
+- name: Worldline
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:worldline.wd3.myworkdayjobs.com/worldline/Worldline → HTTPStatusError; page → HTTP 429
+- name: Mistral AI
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url ashby:mistral → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.ashbyhq.com → no offer page in the sitemap
+- name: Clever Cloud
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.clever.cloud → no offer page in the sitemap
+- name: Iliad (Free)
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: SFR (Altice France)
+  country: FR
+  status: no_public_feed
+  platform: talentsoft
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Engie
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:engie.wd3.myworkdayjobs.com/engie/ENGIE_Careers → HTTPStatusError; page → HTTP 429
+- name: Vinci Énergies (Axians)
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:vinci.wd3.myworkdayjobs.com/vinci/Vinci_Careers → HTTP 422; page → HTTP 500; sitemap jsonld:vinci.wd3.myworkdayjobs.com
+    → no offer page in the sitemap
+- name: Alstom
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url workday:alstom.wd3.myworkdayjobs.com/alstom/Careers → HTTPStatusError; page → HTTP 429
+- name: Naval Group
+  country: FR
+  status: no_public_feed
+  platform: talentsoft
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: MBDA
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Atos / Eviden
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:atos.net → no offer page in the sitemap
+- name: Berger-Levrault
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Esker
+  country: FR
+  status: no_public_feed
+  platform: jobs_net
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Theodo Cloud
+  country: FR
+  status: already_read
+  ats: lever
+  id: theodo
+  postings: 138
+  ats_verified: false
+  checked: '2026-12-15'
+  why: board déjà lu pour Theodo
+- name: Padok
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page lever:theodo → ReadTimeout; sitemap jsonld:www.theodo.com → no JobPosting markup
+- name: Talend (Qlik)
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:talend → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Withings
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:withings → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Contentful France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:contentful → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Shadow (OVHcloud group)
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:shadow → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Kyriba
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:kyriba → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: CGI France
+  country: FR
+  status: no_public_feed
+  platform: njoyn
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:cgi.njoyn.com → no offer page in the sitemap
+- name: Lusis
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.lusis.fr → no offer page in the sitemap
+- name: Veeam Software France
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: careers.veeam.com
+  postings: 216
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Veeam Software France", ats: jsonld, slug: careers.veeam.com, country: FR}'
+- name: Snyk France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:snyk → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: GitLab France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url ashby:gitlab → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.ashbyhq.com → no offer page in the sitemap
+- name: Elastic France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:elastic → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Miro France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:miro → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Hubee
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Adeo Services
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url smartrecruiters:adeo → 0 offers; sitemap jsonld:jobs.smartrecruiters.com → no offer page in the sitemap; slug smartrecruiters:adeoservices
+    → 0 offers
+- name: Nexthink France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:nexthink → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Malt Community
+  country: FR
+  status: already_read
+  ats: lever
+  id: malt
+  postings: 28
+  ats_verified: false
+  checked: '2026-12-15'
+  why: board déjà lu pour Malt
+- name: Teads
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:teads → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Exotec
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:exotec → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Vade (Hornetsecurity)
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:vade → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Dassault Aviation
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Akeneo
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:akeneo → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Platform.sh (Upsun)
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:platform → HTTP 404; page → HTTP 404; sitemap jsonld:jobs.lever.co → no offer page in the sitemap
+- name: Qonto Bank
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url lever:qonto → 0 offers; sitemap jsonld:jobs.lever.co → no offer page in the sitemap; slug lever:qontobank → HTTP
+    404
+- name: Alten
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Akkodis
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.akkodis.com → ReadTimeout
+- name: SII
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Onepoint
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.groupeonepoint.com → no offer page in the sitemap
+- name: Ippon Technologies
+  country: FR
+  status: proposed
+  ats: lever
+  id: ippon
+  postings: 56
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Ippon Technologies", ats: lever, slug: ippon, country: FR}'
+- name: Sfeir
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 410; sitemap jsonld:www.sfeir.com → no offer page in the sitemap
+- name: Zenika
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.zenika.com → no offer page in the sitemap
+- name: Talan
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: www.talan.com
+  postings: 446
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Talan", ats: jsonld, slug: www.talan.com, country: FR}'
+- name: Aubay
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: aubay.com
+  postings: 106
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Aubay", ats: jsonld, slug: aubay.com, country: FR}'
+- name: Astek
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Expleo
+  country: FR
+  status: no_public_feed
+  platform: oracle_hcm
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:careers.expleo.com → no offer page in the sitemap
+- name: Davidson Consulting
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.davidson.fr → no offer page in the sitemap
+- name: Extia
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.extia-group.com → no offer page in the sitemap
+- name: Apside
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Neurones
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.neurones.net → no offer page in the sitemap
+- name: Infotel
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:infotel.com → no offer page in the sitemap
+- name: Claranet France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.claranet.com → no offer page in the sitemap
+- name: Smile
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.smile.eu → no offer page in the sitemap
+- name: Squad
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.squad.fr → no offer page in the sitemap
+- name: Alter Solutions
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.alter-solutions.com → no JobPosting markup
+- name: Viveris
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.viveris.fr → no JobPosting markup
+- name: Publicis Sapient France
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:careers.publicissapient.com → no JobPosting markup
+- name: La Banque Postale
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Crédit Mutuel Euro-Information
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:recrutement.creditmutuel.fr → no offer page in the sitemap
+- name: Crédit Mutuel Arkéa
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.cm-arkea.com → no JobPosting markup
+- name: BoursoBank
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.boursobank.com → no offer page in the sitemap
+- name: Amundi
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:about.amundi.com → no offer page in the sitemap
+- name: Allianz France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:careers.allianz.com → no JobPosting markup
+- name: Generali France
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.generali.fr → no offer page in the sitemap
+- name: CNP Assurances
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.cnp.fr → no offer page in the sitemap
+- name: Covéa
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.covea.com → no offer page in the sitemap
+- name: Groupama
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.groupama.com → no offer page in the sitemap
+- name: MAIF
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:recrutement.maif.fr → no offer page in the sitemap
+- name: Macif
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Malakoff Humanis
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: AG2R La Mondiale
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.ag2rlamondiale.fr → no JobPosting markup
+- name: SCOR
+  country: FR
+  status: no_public_feed
+  platform: oracle_hcm
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.scor.com → no JobPosting markup
+- name: Coface
+  country: FR
+  status: proposed
+  ats: smartrecruiters
+  id: Coface
+  postings: 227
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Coface", ats: smartrecruiters, slug: Coface, country: FR}'
+- name: RTE
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.rte-france.com → no JobPosting markup
+- name: Enedis
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.enedis.fr → no JobPosting markup
+- name: GRDF
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Orano
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.orano.group → no offer page in the sitemap
+- name: Framatome
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Veolia
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: RATP Group
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Getlink
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.getlinkgroup.com → no offer page in the sitemap
+- name: Transdev
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.transdev.com → no JobPosting markup
+- name: Keolis
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.keolis.com → no offer page in the sitemap
+- name: Groupe ADP
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.parisaeroport.fr → no offer page in the sitemap
+- name: Geodis
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:geodis.com → no offer page in the sitemap
+- name: Accor
+  country: FR
+  status: proposed
+  ats: jsonld
+  id: careers.accor.com
+  postings: 6412
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Accor", ats: jsonld, slug: careers.accor.com, country: FR}'
+- name: Edenred
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.edenred.com → no offer page in the sitemap
+- name: TF1
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.groupe-tf1.fr → no offer page in the sitemap
+- name: Canal+
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.canalplusgroup.com → no JobPosting markup
+- name: M6 Group
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.groupem6.fr → no JobPosting markup
+- name: Legrand
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.legrandgroup.com → no offer page in the sitemap
+- name: Valeo
+  country: FR
+  status: proposed
+  ats: workday
+  id: valeo.wd3.myworkdayjobs.com/valeo/valeo_jobs
+  postings: 1020
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Valeo", ats: workday, slug: valeo.wd3.myworkdayjobs.com/valeo/valeo_jobs, country: FR}'
+- name: Forvia
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Nexans
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.nexans.com → no offer page in the sitemap
+- name: Rexel
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.rexel.com → no offer page in the sitemap
+- name: Bureau Veritas
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: EssilorLuxottica
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.essilorluxottica.com → no offer page in the sitemap
+- name: Eutelsat
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.eutelsat.com → no offer page in the sitemap
+- name: Soitec
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.soitec.com → no offer page in the sitemap
+- name: STMicroelectronics
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Pernod Ricard
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page workday:pernodricard.wd3.myworkdayjobs.com/pernodricard/pernod-ricard → HTTPStatusError; sitemap jsonld:www.pernod-ricard.com
+    → no offer page in the sitemap
+- name: Aircall
+  country: FR
+  status: proposed
+  ats: greenhouse
+  id: aircallioinc
+  postings: 103
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Aircall", ats: greenhouse, slug: aircallioinc, country: FR}'
+- name: EcoVadis
+  country: FR
+  status: proposed
+  ats: smartrecruiters
+  id: ecovadis
+  postings: 30
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "EcoVadis", ats: smartrecruiters, slug: ecovadis, country: FR}'
+- name: Sumeria (Lydia)
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:lydia-app.com → no offer page in the sitemap
+- name: Sorare
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:sorare.com → no offer page in the sitemap
+- name: Younited
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.younited.com → no offer page in the sitemap
+- name: OpenClassrooms
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:openclassrooms.com → no offer page in the sitemap
+- name: Lucca
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.lucca.fr → no offer page in the sitemap
+- name: Yousign
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:yousign.com → no offer page in the sitemap
+- name: Ogury
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Ornikar
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Botify
+  country: FR
+  status: proposed
+  ats: teamtailor
+  id: botify.teamtailor.com
+  postings: 13
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Botify", ats: teamtailor, slug: botify.teamtailor.com, country: FR}'
+- name: Partoo
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.partoo.co → no offer page in the sitemap
+- name: Pasqal
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.pasqal.com → no offer page in the sitemap
+- name: Alice & Bob
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:alice-bob.com → no offer page in the sitemap
+- name: Electra
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.go-electra.com → no offer page in the sitemap
+- name: Verkor
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:verkor.com → no offer page in the sitemap
+- name: Believe
+  country: FR
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Payplug
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.payplug.com → no offer page in the sitemap
+- name: Mangopay
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:mangopay.com → no offer page in the sitemap
+- name: Hugging Face
+  country: FR
+  status: proposed
+  ats: workable
+  id: huggingface
+  postings: 7
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Hugging Face", ats: workable, slug: huggingface, country: FR}'
+- name: Doctrine
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.doctrine.fr → no offer page in the sitemap
+- name: Livestorm
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:livestorm.co → no offer page in the sitemap
+- name: Indy
+  country: FR
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.indy.fr → no offer page in the sitemap
+- name: Zama
+  country: FR
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.zama.org → no offer page in the sitemap
+- name: H Company
+  country: FR
+  status: proposed
+  ats: ashby
+  id: hcompany
+  postings: 27
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "H Company", ats: ashby, slug: hcompany, country: FR}'
+- name: Nabla
+  country: FR
+  status: proposed
+  ats: ashby
+  id: nabla
+  postings: 9
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Nabla", ats: ashby, slug: nabla, country: FR}'
+- name: Odoo
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Collibra
+  country: BE
+  status: proposed
+  ats: jsonld
+  id: www.collibra.com
+  postings: 21
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Collibra", ats: jsonld, slug: www.collibra.com, country: BE}'
+- name: Showpad
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.showpad.com → no offer page in the sitemap
+- name: Teamleader
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.teamleader.eu → no offer page in the sitemap
+- name: Deliverect
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.deliverect.com → no JobPosting markup
+- name: Lighthouse
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.mylighthouse.com → no offer page in the sitemap
+- name: Unifiedpost
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.banqup.com → no offer page in the sitemap
+- name: Silverfin
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:silverfin.com → no offer page in the sitemap
+- name: itsme (Belgian Mobile ID)
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.itsme-id.com → no offer page in the sitemap
+- name: Skyline Communications
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:skyline.be → no offer page in the sitemap
+- name: Barco
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: EVS Broadcast Equipment
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:evs.com → no JobPosting markup
+- name: Materialise
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.materialise.com → no offer page in the sitemap
+- name: Lansweeper
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Combell
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.combell.com → no JobPosting markup
+- name: Inuits
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:inuits.eu → no offer page in the sitemap
+- name: Cegeka
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.cegeka.com → no JobPosting markup
+- name: delaware
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.delaware.pro → no offer page in the sitemap
+- name: Inetum-Realdolmen
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.inetum.com → no JobPosting markup
+- name: NRB
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.keyes.eu → no offer page in the sitemap
+- name: Smals
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.smals.be → no JobPosting markup
+- name: Cronos Groep
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.cronos-groep.be → no offer page in the sitemap
+- name: Xylos
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 429
+- name: ACA Group
+  country: BE
+  status: proposed
+  ats: jsonld
+  id: acagroup.be
+  postings: 47
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "ACA Group", ats: jsonld, slug: acagroup.be, country: BE}'
+- name: Arηs Group
+  country: BE
+  status: proposed
+  ats: smartrecruiters
+  id: ARHS
+  postings: 73
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Arηs Group", ats: smartrecruiters, slug: ARHS, country: BE}'
+- name: Deloitte Belgium
+  country: BE
+  status: no_public_feed
+  platform: avature
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.deloitte.com → no offer page in the sitemap
+- name: Colruyt Group
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:jobs.colruytgroup.com → no JobPosting markup
+- name: bpost
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Proximus
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.proximus.com → no offer page in the sitemap
+- name: Orange Belgium
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:proudtobeorange.be → no offer page in the sitemap
+- name: Telenet
+  country: BE
+  status: no_public_feed
+  platform: oracle_hcm
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www2.telenet.be → no JobPosting markup
+- name: KBC Group
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.kbc.com → no offer page in the sitemap
+- name: Belfius
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.belfius.be → no offer page in the sitemap
+- name: ING Belgium
+  country: BE
+  status: proposed
+  ats: jsonld
+  id: careers.ing.com
+  postings: 575
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "ING Belgium", ats: jsonld, slug: careers.ing.com, country: BE}'
+- name: Euroclear
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Swift
+  country: BE
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → robots.txt
+- name: Argenta
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.argenta.be → no JobPosting markup
+- name: Ethias
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:jobs.ethias.be → no offer page in the sitemap
+- name: AG Insurance
+  country: BE
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:ag.be → no offer page in the sitemap
+- name: Isabel Group
+  country: BE
+  status: not_found
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 404; sitemap jsonld:www.isabelgroup.eu → no offer page in the sitemap
+- name: Canonical
+  country: UK
+  status: proposed
+  ats: greenhouse
+  id: canonical
+  postings: 320
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Canonical", ats: greenhouse, slug: canonical, country: UK}'
+- name: PostHog
+  country: UK
+  status: proposed
+  ats: ashby
+  id: posthog
+  postings: 11
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "PostHog", ats: ashby, slug: posthog, country: UK}'
+- name: Ably
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:ably.com → no offer page in the sitemap
+- name: Paddle
+  country: UK
+  status: proposed
+  ats: ashby
+  id: paddle
+  postings: 11
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Paddle", ats: ashby, slug: paddle, country: UK}'
+- name: Synthesia
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.synthesia.io → no offer page in the sitemap
+- name: Thought Machine
+  country: UK
+  status: proposed
+  ats: ashby
+  id: thought-machine
+  postings: 28
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Thought Machine", ats: ashby, slug: thought-machine, country: UK}'
+- name: TrueLayer
+  country: UK
+  status: proposed
+  ats: ashby
+  id: truelayer
+  postings: 5
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "TrueLayer", ats: ashby, slug: truelayer, country: UK}'
+- name: Wise
+  country: UK
+  status: proposed
+  ats: jsonld
+  id: wise.jobs
+  postings: 341
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Wise", ats: jsonld, slug: wise.jobs, country: UK}'
+- name: Monzo
+  country: UK
+  status: proposed
+  ats: greenhouse
+  id: monzo
+  postings: 59
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Monzo", ats: greenhouse, slug: monzo, country: UK}'
+- name: Revolut
+  country: UK
+  status: blocked
+  ats_verified: false
+  checked: '2026-12-15'
+  why: page → HTTP 403
+- name: Darktrace
+  country: UK
+  status: proposed
+  ats: workday
+  id: darktrace.wd3.myworkdayjobs.com/darktrace/DarktaceExternal
+  postings: 81
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Darktrace", ats: workday, slug: darktrace.wd3.myworkdayjobs.com/darktrace/DarktaceExternal, country:
+    UK}'
+- name: Ocado Technology
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:careers.ocadogroup.com → no JobPosting markup
+- name: Grafana Labs
+  country: UK
+  status: proposed
+  ats: greenhouse
+  id: grafanalabs
+  postings: 119
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Grafana Labs", ats: greenhouse, slug: grafanalabs, country: UK}'
+- name: Automattic
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:automattic.com → no offer page in the sitemap
+- name: Doist
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:www.todoist.com → no offer page in the sitemap
+- name: Remote.com
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:remote.com → no offer page in the sitemap
+- name: Deel
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: url ashby:deel → 0 offers; sitemap jsonld:jobs.ashbyhq.com → no offer page in the sitemap
+- name: Oyster HR
+  country: UK
+  status: proposed
+  ats: ashby
+  id: oyster
+  postings: 16
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Oyster HR", ats: ashby, slug: oyster, country: UK}'
+- name: Camunda
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:camunda.com → no offer page in the sitemap
+- name: Sourcegraph
+  country: UK
+  status: proposed
+  ats: greenhouse
+  id: sourcegraph91
+  postings: 9
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Sourcegraph", ats: greenhouse, slug: sourcegraph91, country: UK}'
+- name: Tailscale
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:tailscale.com → no offer page in the sitemap
+- name: Zapier
+  country: UK
+  status: proposed
+  ats: ashby
+  id: zapier
+  postings: 5
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Zapier", ats: ashby, slug: zapier, country: UK}'
+- name: Netlify
+  country: UK
+  status: proposed
+  ats: greenhouse
+  id: netlify
+  postings: 4
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Netlify", ats: greenhouse, slug: netlify, country: UK}'
+- name: Vercel
+  country: UK
+  status: proposed
+  ats: greenhouse
+  id: vercel
+  postings: 76
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Vercel", ats: greenhouse, slug: vercel, country: UK}'
+- name: Supabase
+  country: UK
+  status: proposed
+  ats: ashby
+  id: supabase
+  postings: 82
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Supabase", ats: ashby, slug: supabase, country: UK}'
+- name: Percona
+  country: UK
+  status: proposed
+  ats: ashby
+  id: percona
+  postings: 15
+  ats_verified: false
+  checked: '2026-12-15'
+  board: '{company: "Percona", ats: ashby, slug: percona, country: UK}'
+- name: Aiven
+  country: UK
+  status: custom
+  ats_verified: false
+  checked: '2026-12-15'
+  why: sitemap jsonld:aiven.io → no JobPosting markup
