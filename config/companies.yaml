@@ -54,7 +54,7 @@ companies:
     attractifs.
 - name: OVHcloud
   country: FR
-  careers_url: https://careers.ovhcloud.com/fr/jobs
+  careers_url: https://us.ovhcloud.com/about/careers/
   ats_guess: smartrecruiters
   ats_verified: false
   priority: 4
@@ -421,7 +421,7 @@ companies:
   why: Un des plus grands succès SaaS B2B français, multi-cloud et microservices haut débit, salaires compétitifs.
 - name: Deezer
   country: FR
-  careers_url: https://jobs.lever.co/deezer
+  careers_url: https://deezer.teamtailor.com/
   ats_guess: lever
   ats_verified: false
   priority: 32
@@ -468,7 +468,7 @@ companies:
   why: Pôle d'ingénierie dynamique à Montpellier, infrastructure AWS/Kubernetes moderne, ambiance startup agile.
 - name: Spendesk
   country: FR
-  careers_url: https://jobs.lever.co/spendesk
+  careers_url: https://career.spendesk.com/jobs
   ats_guess: lever
   ats_verified: false
   priority: 36
@@ -491,7 +491,7 @@ companies:
   why: Exigences de sécurité maximales, hardware security modules reliés au cloud, packages attractifs.
 - name: PayFit
   country: FR
-  careers_url: https://jobs.lever.co/payfit
+  careers_url: https://careers.payfit.com/jobs
   ats_guess: lever
   ats_verified: false
   priority: 38
@@ -502,7 +502,7 @@ companies:
   why: Pionnier du télétravail flexible en France (Work from Anywhere), culture humaine et stack AWS/Kubernetes.
 - name: ManoMano
   country: FR
-  careers_url: https://jobs.lever.co/manomano
+  careers_url: https://jobs.lever.co/manomano  # 404 le 2026-12-15 ; aucune autre page carrière trouvée
   ats_guess: lever
   ats_verified: false
   priority: 39
@@ -644,7 +644,7 @@ companies:
   why: Infrastructures en ligne mondiales supportant des millions de joueurs simultanés, environnement de passionnés.
 - name: Mistral AI
   country: FR
-  careers_url: https://jobs.ashbyhq.com/mistral
+  careers_url: https://mistral.ai/careers/
   ats_guess: ashby
   ats_verified: false
   priority: 50
@@ -921,7 +921,7 @@ companies:
   why: Spécialiste de la transformation d'infrastructures complexes et d'infogérance cloud hybride.
 - name: Atos / Eviden
   country: FR
-  careers_url: https://atos.net/fr/carrieres
+  careers_url: https://eviden.com/en/careers
   ats_guess: successfactors
   ats_verified: false
   priority: 73
@@ -1076,7 +1076,7 @@ companies:
   why: Pôle R&D dynamique en Bretagne (Rennes), architecture cloud hybride à haute disponibilité.
 - name: Talend (Qlik)
   country: FR
-  careers_url: https://jobs.lever.co/talend
+  careers_url: https://www.qlik.com/fr-fr/careers
   ats_guess: lever
   ats_verified: false
   priority: 86
@@ -1088,7 +1088,7 @@ companies:
   why: Pionnier français de l'Open Source et du Big Data intégré dans Qlik, stack cloud multi-région.
 - name: Withings
   country: FR
-  careers_url: https://jobs.lever.co/withings
+  careers_url: https://jobs.lever.co/withings  # 404 le 2026-12-15 ; la page actuelle répond 403
   ats_guess: lever
   ats_verified: false
   priority: 87
@@ -1099,7 +1099,7 @@ companies:
   why: Millions d'appareils de santé connectés communiquant avec le cloud en temps réel, équipe technique pointue.
 - name: Contentful France
   country: FR
-  careers_url: https://jobs.lever.co/contentful
+  careers_url: https://job-boards.greenhouse.io/contentful
   ats_guess: lever
   ats_verified: false
   priority: 88
@@ -1121,7 +1121,7 @@ companies:
   why: Envoi de milliards d'emails et messages critiques, pipelines Kafka, Kubernetes et multi-hébergement.
 - name: Shadow (OVHcloud group)
   country: FR
-  careers_url: https://jobs.lever.co/shadow
+  careers_url: https://jobs.lever.co/shadow  # 404 le 2026-12-15 ; aucune autre page carrière trouvée
   ats_guess: lever
   ats_verified: false
   priority: 90
@@ -1132,7 +1132,7 @@ companies:
   why: 'Défis d''ingénierie uniques : streaming vidéo basse latence, GPU virtualisés et hyperviseurs custom.'
 - name: Kyriba
   country: FR
-  careers_url: https://jobs.lever.co/kyriba
+  careers_url: https://www.kyriba.com/company/careers/
   ats_guess: lever
   ats_verified: false
   priority: 91
@@ -1159,7 +1159,7 @@ companies:
   why: Actionnariat salarié historique avec abondement employeur à 100%, implantation dans presque toutes les grandes villes.
 - name: Lusis
   country: FR
-  careers_url: https://www.lusis.fr/fr/carrieres
+  careers_url: https://www.lusis.fr/fr/carrieres  # 404 le 2026-12-15 ; la page actuelle est interdite par robots.txt
   ats_guess: custom
   ats_verified: false
   priority: 93
@@ -1192,7 +1192,7 @@ companies:
   why: Rémunérations et primes annuelles parmi les plus élevées de la tech en France, formation d'élite sur MX.3 et le cloud.
 - name: Snyk France
   country: FR
-  careers_url: https://jobs.lever.co/snyk
+  careers_url: https://snyk.io/careers/
   ats_guess: lever
   ats_verified: false
   priority: 96
@@ -1203,7 +1203,7 @@ companies:
   why: Leader mondial de la sécurité du code et des conteneurs, au cœur même de l'écosystème DevSecOps.
 - name: GitLab France
   country: FR
-  careers_url: https://jobs.ashbyhq.com/gitlab
+  careers_url: https://about.gitlab.com/jobs/all-jobs/
   ats_guess: ashby
   ats_verified: false
   priority: 97
@@ -1214,7 +1214,7 @@ companies:
   why: Référence mondiale du télétravail asynchrone, salaire compétitif avec equity, stack au cœur de ton profil technique.
 - name: Elastic France
   country: FR
-  careers_url: https://jobs.lever.co/elastic
+  careers_url: https://www.elastic.co/careers
   ats_guess: lever
   ats_verified: false
   priority: 98
@@ -1225,7 +1225,7 @@ companies:
   why: Créateurs de l'ELK Stack, culture 'distributed by design', clusters cloud massifs sur GCP, AWS et Azure.
 - name: Miro France
   country: FR
-  careers_url: https://jobs.lever.co/miro
+  careers_url: https://miro.com/careers/
   ats_guess: lever
   ats_verified: false
   priority: 99
@@ -1258,7 +1258,7 @@ companies:
   why: Équipe socle plateforme pour l'ensemble des enseignes du groupe (Leroy Merlin, Bricoman), forte autonomie.
 - name: Nexthink France
   country: FR
-  careers_url: https://jobs.lever.co/nexthink
+  careers_url: https://nexthink.com/en/company/careers
   ats_guess: lever
   ats_verified: false
   priority: 102
@@ -1292,7 +1292,7 @@ companies:
   why: Licorne franco-américaine de référence en IA d'entreprise, intégration profonde avec GCP, AWS et Azure.
 - name: Teads
   country: FR
-  careers_url: https://jobs.lever.co/teads
+  careers_url: https://www.teads.com/teads-careers/
   ats_guess: lever
   ats_verified: false
   priority: 105
@@ -1305,7 +1305,7 @@ companies:
     AWS.
 - name: Exotec
   country: FR
-  careers_url: https://jobs.lever.co/exotec
+  careers_url: https://jobs.lever.co/exotec  # 404 le 2026-12-15 ; la page actuelle est interdite par robots.txt
   ats_guess: lever
   ats_verified: false
   priority: 106
@@ -1327,7 +1327,7 @@ companies:
   why: Pionnier du stockage objet S3 on-premise et multi-cloud, travail de pointe sur les systèmes distribués Linux.
 - name: Vade (Hornetsecurity)
   country: FR
-  careers_url: https://jobs.lever.co/vade
+  careers_url: https://www.hornetsecurity.com/en/career/
   ats_guess: lever
   ats_verified: false
   priority: 108
@@ -1388,7 +1388,7 @@ companies:
   why: Leader mondial des datacenters et nœuds d'interconnexion cloud (Equinix Fabric), rémunération US et RSU.
 - name: Akeneo
   country: FR
-  careers_url: https://jobs.lever.co/akeneo
+  careers_url: https://careers.akeneo.com/jobs
   ats_guess: lever
   ats_verified: false
   priority: 113
@@ -1400,7 +1400,7 @@ companies:
   why: Fleuron tech nantais, culture Open Source et architectures cloud native distribuées.
 - name: Platform.sh (Upsun)
   country: FR
-  careers_url: https://jobs.lever.co/platform
+  careers_url: https://upsun.com/jobs/
   ats_guess: lever
   ats_verified: false
   priority: 114
@@ -1429,63 +1429,63 @@ companies:
 # ---------------------------------------------------------------------------------------------
 # --- FR · ESN et conseil
 - {name: Alten, country: FR, careers_url: "https://www.alten.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
-- {name: Akkodis, country: FR, careers_url: "https://www.akkodis.com/fr-fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
+- {name: Akkodis, country: FR, careers_url: "https://careers.adeccogroup.com/en/akkodis", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
 - {name: SII, country: FR, careers_url: "https://sii-group.com/fr-FR/carrieres", ats_guess: null, ats_verified: false, sector: ESN}
-- {name: Onepoint, country: FR, careers_url: "https://www.groupeonepoint.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Conseil}
+- {name: Onepoint, country: FR, careers_url: "https://careers.smartrecruiters.com/onepoint", ats_guess: null, ats_verified: false, sector: ESN / Conseil}
 - {name: Ippon Technologies, country: FR, careers_url: "https://fr.ippon.tech/carrieres", ats_guess: null, ats_verified: false, sector: ESN cloud / DevOps}
 - {name: Sfeir, country: FR, careers_url: "https://www.sfeir.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN cloud}
-- {name: Zenika, country: FR, careers_url: "https://www.zenika.com/carrieres", ats_guess: null, ats_verified: false, sector: ESN cloud / DevOps}
+- {name: Zenika, country: FR, careers_url: "https://www.zenika.com/carrieres", ats_guess: null, ats_verified: false, sector: ESN cloud / DevOps}  # 404 le 2026-12-15 ; seule une offre (supprimée depuis) a été trouvée
 - {name: Talan, country: FR, careers_url: "https://www.talan.com/carrieres/", ats_guess: null, ats_verified: false, sector: Conseil / ESN}
 - {name: Aubay, country: FR, careers_url: "https://www.aubay.com/carrieres/", ats_guess: null, ats_verified: false, sector: ESN}
 - {name: Astek, country: FR, careers_url: "https://astekgroup.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
 - {name: Expleo, country: FR, careers_url: "https://expleo.com/global/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Ingénierie / ESN}
-- {name: Davidson Consulting, country: FR, careers_url: "https://www.davidson.fr/carrieres", ats_guess: null, ats_verified: false, sector: Conseil / ESN}
+- {name: Davidson Consulting, country: FR, careers_url: "https://www.davidson.fr/nos-offres", ats_guess: null, ats_verified: false, sector: Conseil / ESN}
 - {name: Extia, country: FR, careers_url: "https://www.extia.fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN}
 - {name: Apside, country: FR, careers_url: "https://www.apside.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN}
-- {name: Neurones, country: FR, careers_url: "https://www.neurones.net/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
-- {name: Infotel, country: FR, careers_url: "https://infotel.com/carrieres/", ats_guess: null, ats_verified: false, sector: ESN}
-- {name: Claranet France, country: FR, careers_url: "https://www.claranet.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Hébergement / Infogérance cloud}
-- {name: Smile, country: FR, careers_url: "https://www.smile.eu/fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN open source}
-- {name: Squad, country: FR, careers_url: "https://www.squad.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN cybersécurité}
-- {name: Alter Solutions, country: FR, careers_url: "https://www.alter-solutions.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: ESN}
-- {name: Viveris, country: FR, careers_url: "https://www.viveris.fr/carrieres/", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
+- {name: Neurones, country: FR, careers_url: "https://www.neurones.net/fr/carrieres-temoignages-collaborateurs-collaboratrices-parcours", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
+- {name: Infotel, country: FR, careers_url: "https://infotel.com/en/recruitment-process/", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Claranet France, country: FR, careers_url: "https://www.claranet.com/fr/claranet/rejoindre-claranet/", ats_guess: null, ats_verified: false, sector: Hébergement / Infogérance cloud}
+- {name: Smile, country: FR, careers_url: "https://jobs.smile.eu/en", ats_guess: null, ats_verified: false, sector: ESN open source}
+- {name: Squad, country: FR, careers_url: "https://www.squadgroup.com/fr/emploi/", ats_guess: null, ats_verified: false, sector: ESN cybersécurité}
+- {name: Alter Solutions, country: FR, careers_url: "https://careers.smartrecruiters.com/AlterSolutions", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Viveris, country: FR, careers_url: "https://www.viveris.fr/nous-rejoindre/?keywords&eolia_search=Rechercher", ats_guess: null, ats_verified: false, sector: ESN / Ingénierie}
 - {name: Publicis Sapient France, country: FR, careers_url: "https://careers.publicissapient.com/", ats_guess: null, ats_verified: false, sector: Conseil digital / Engineering}
 # --- FR · banques et assurances
 - {name: La Banque Postale, country: FR, careers_url: "https://recrutement.labanquepostale.com/", ats_guess: null, ats_verified: false, sector: Banque}
 - {name: Crédit Mutuel Euro-Information, country: FR, careers_url: "https://recrutement.creditmutuel.fr/", ats_guess: null, ats_verified: false, sector: Banque / IT bancaire}
 - {name: Crédit Mutuel Arkéa, country: FR, careers_url: "https://www.arkea.com/banque/assurance/credit/mutuel/ecb_5050/fr/carrieres", ats_guess: null, ats_verified: false, sector: Banque / Assurance}
-- {name: BoursoBank, country: FR, careers_url: "https://www.boursobank.com/recrutement", ats_guess: null, ats_verified: false, sector: Banque en ligne}
-- {name: Amundi, country: FR, careers_url: "https://about.amundi.com/careers", ats_guess: null, ats_verified: false, sector: Gestion d'actifs}
-- {name: Allianz France, country: FR, careers_url: "https://careers.allianz.com/fr_FR.html", ats_guess: null, ats_verified: false, sector: Assurance}
-- {name: Generali France, country: FR, careers_url: "https://www.generali.fr/carrieres", ats_guess: null, ats_verified: false, sector: Assurance}
-- {name: CNP Assurances, country: FR, careers_url: "https://www.cnp.fr/le-groupe-cnp-assurances/carrieres", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: BoursoBank, country: FR, careers_url: "https://www.boursobank.com/recrutement", ats_guess: null, ats_verified: false, sector: Banque en ligne}  # 404 le 2026-12-15 ; aucune autre page carrière trouvée
+- {name: Amundi, country: FR, careers_url: "https://jobs.amundi.com/accueil.aspx?LCID=2057", ats_guess: null, ats_verified: false, sector: Gestion d'actifs}
+- {name: Allianz France, country: FR, careers_url: "https://careers.allianz.com/fr_FR.html", ats_guess: null, ats_verified: false, sector: Assurance}  # 404 le 2026-12-15 ; la page actuelle est interdite par robots.txt
+- {name: Generali France, country: FR, careers_url: "https://www.generali.fr/institutionnel/nous-rejoindre/", ats_guess: null, ats_verified: false, sector: Assurance}
+- {name: CNP Assurances, country: FR, careers_url: "https://www.cnp.fr/le-groupe-cnp-assurances/candidats/espace-carrieres/tous-nos-metiers", ats_guess: null, ats_verified: false, sector: Assurance}
 - {name: Covéa, country: FR, careers_url: "https://www.covea.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
-- {name: Groupama, country: FR, careers_url: "https://www.groupama.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
+- {name: Groupama, country: FR, careers_url: "https://www.groupama-gan-recrute.com/nos-offres/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
 - {name: MAIF, country: FR, careers_url: "https://recrutement.maif.fr/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
 - {name: Macif, country: FR, careers_url: "https://recrutement.macif.fr/", ats_guess: null, ats_verified: false, sector: Assurance mutuelle}
 - {name: Malakoff Humanis, country: FR, careers_url: "https://recrutement.malakoffhumanis.com/", ats_guess: null, ats_verified: false, sector: Protection sociale}
-- {name: AG2R La Mondiale, country: FR, careers_url: "https://www.ag2rlamondiale.fr/carrieres", ats_guess: null, ats_verified: false, sector: Protection sociale}
+- {name: AG2R La Mondiale, country: FR, careers_url: "https://www.ag2rlamondiale.fr/recrutement", ats_guess: null, ats_verified: false, sector: Protection sociale}
 - {name: SCOR, country: FR, careers_url: "https://www.scor.com/en/careers", ats_guess: null, ats_verified: false, sector: Réassurance}
 - {name: Coface, country: FR, careers_url: "https://www.coface.com/careers", ats_guess: null, ats_verified: false, sector: Assurance-crédit}
 # --- FR · énergie, transport, grands comptes (SBF 120)
 - {name: RTE, country: FR, careers_url: "https://www.rte-france.com/rejoignez-nous", ats_guess: null, ats_verified: false, sector: Énergie / Réseau électrique}
-- {name: Enedis, country: FR, careers_url: "https://www.enedis.fr/recrutement", ats_guess: null, ats_verified: false, sector: Énergie / Distribution}
+- {name: Enedis, country: FR, careers_url: "https://www.enedis.fr/hub-carriere", ats_guess: null, ats_verified: false, sector: Énergie / Distribution}
 - {name: GRDF, country: FR, careers_url: "https://www.grdf.fr/recrutement", ats_guess: null, ats_verified: false, sector: Énergie / Gaz}
 - {name: Orano, country: FR, careers_url: "https://www.orano.group/fr/carrieres", ats_guess: null, ats_verified: false, sector: Énergie nucléaire}
 - {name: Framatome, country: FR, careers_url: "https://www.framatome.com/carrieres", ats_guess: null, ats_verified: false, sector: Énergie nucléaire}
 - {name: Veolia, country: FR, careers_url: "https://www.veolia.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Environnement / Services}
 - {name: RATP Group, country: FR, careers_url: "https://www.ratp.fr/groupe-ratp/carrieres", ats_guess: null, ats_verified: false, sector: Transport}
-- {name: Getlink, country: FR, careers_url: "https://www.getlinkgroup.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Transport / Infrastructures}
+- {name: Getlink, country: FR, careers_url: "https://jobs.getlinkgroup.com/l/en/", ats_guess: null, ats_verified: false, sector: Transport / Infrastructures}
 - {name: Transdev, country: FR, careers_url: "https://www.transdev.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Transport}
-- {name: Keolis, country: FR, careers_url: "https://www.keolis.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Transport}
+- {name: Keolis, country: FR, careers_url: "https://www.keolis.com/p/carrieres", ats_guess: null, ats_verified: false, sector: Transport}
 - {name: Groupe ADP, country: FR, careers_url: "https://www.parisaeroport.fr/groupe/carrieres", ats_guess: null, ats_verified: false, sector: Aéroports}
-- {name: Geodis, country: FR, careers_url: "https://geodis.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Logistique}
+- {name: Geodis, country: FR, careers_url: "https://injob.geodis.com/offre-de-emploi/liste-toutes-offres.aspx?mode=layer", ats_guess: null, ats_verified: false, sector: Logistique}
 - {name: Accor, country: FR, careers_url: "https://careers.accor.com/", ats_guess: null, ats_verified: false, sector: Hôtellerie / Tech}
-- {name: Edenred, country: FR, careers_url: "https://www.edenred.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Paiement / Services}
-- {name: TF1, country: FR, careers_url: "https://www.groupe-tf1.fr/fr/carrieres", ats_guess: null, ats_verified: false, sector: Médias}
-- {name: Canal+, country: FR, careers_url: "https://www.canalplusgroup.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Médias / Streaming}
-- {name: M6 Group, country: FR, careers_url: "https://www.groupem6.fr/carrieres", ats_guess: null, ats_verified: false, sector: Médias / Streaming}
-- {name: Legrand, country: FR, careers_url: "https://www.legrandgroup.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Industrie électrique}
+- {name: Edenred, country: FR, careers_url: "https://www.edenred.fr/rejoignez-nous", ats_guess: null, ats_verified: false, sector: Paiement / Services}
+- {name: TF1, country: FR, careers_url: "https://groupe-tf1.fr/fr/talents/nous-rejoindre", ats_guess: null, ats_verified: false, sector: Médias}
+- {name: Canal+, country: FR, careers_url: "https://www.canalplusgroup.com/fr/join-us", ats_guess: null, ats_verified: false, sector: Médias / Streaming}
+- {name: M6 Group, country: FR, careers_url: "https://recrutement.groupem6.fr/accueil.aspx?LCID=1036", ats_guess: null, ats_verified: false, sector: Médias / Streaming}
+- {name: Legrand, country: FR, careers_url: "https://www.legrand.com/fr/carrieres/rejoignez-nous/nos-offres-demploi", ats_guess: null, ats_verified: false, sector: Industrie électrique}
 - {name: Valeo, country: FR, careers_url: "https://www.valeo.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Automobile}
 - {name: Forvia, country: FR, careers_url: "https://www.forvia.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Automobile}
 - {name: Nexans, country: FR, careers_url: "https://www.nexans.com/fr/careers", ats_guess: null, ats_verified: false, sector: Industrie / Câbles}
@@ -1493,33 +1493,33 @@ companies:
 - {name: Bureau Veritas, country: FR, careers_url: "https://group.bureauveritas.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Certification}
 - {name: EssilorLuxottica, country: FR, careers_url: "https://www.essilorluxottica.com/careers", ats_guess: null, ats_verified: false, sector: Santé / Optique}
 - {name: Eutelsat, country: FR, careers_url: "https://www.eutelsat.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Satellites / Télécoms}
-- {name: Soitec, country: FR, careers_url: "https://www.soitec.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Semi-conducteurs}
+- {name: Soitec, country: FR, careers_url: "https://careers-soitec.icims.com/jobs/", ats_guess: null, ats_verified: false, sector: Semi-conducteurs}
 - {name: STMicroelectronics, country: FR, careers_url: "https://www.st.com/content/st_com/en/careers.html", ats_guess: null, ats_verified: false, sector: Semi-conducteurs}
 - {name: Pernod Ricard, country: FR, careers_url: "https://www.pernod-ricard.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Biens de consommation / Tech}
 # --- FR · French Tech Next40 / FT120
 - {name: Aircall, country: FR, careers_url: "https://aircall.io/careers/", ats_guess: null, ats_verified: false, sector: SaaS téléphonie}
 - {name: EcoVadis, country: FR, careers_url: "https://ecovadis.com/careers/", ats_guess: null, ats_verified: false, sector: SaaS RSE}
-- {name: Sumeria (Lydia), country: FR, careers_url: "https://lydia-app.com/careers", ats_guess: null, ats_verified: false, sector: Fintech}
+- {name: Sumeria (Lydia), country: FR, careers_url: "https://lydia-app.com/careers", ats_guess: null, ats_verified: false, sector: Fintech}  # 404 le 2026-12-15 ; seule une offre (supprimée depuis) a été trouvée
 - {name: Sorare, country: FR, careers_url: "https://sorare.com/careers", ats_guess: null, ats_verified: false, sector: Web3 / Sport}
-- {name: Younited, country: FR, careers_url: "https://www.younited.com/careers", ats_guess: null, ats_verified: false, sector: Fintech / Crédit}
-- {name: OpenClassrooms, country: FR, careers_url: "https://openclassrooms.com/fr/careers", ats_guess: null, ats_verified: false, sector: Edtech}
-- {name: Lucca, country: FR, careers_url: "https://www.lucca.fr/carrieres", ats_guess: null, ats_verified: false, sector: SaaS RH}
-- {name: Yousign, country: FR, careers_url: "https://yousign.com/fr-fr/carrieres", ats_guess: null, ats_verified: false, sector: SaaS signature électronique}
+- {name: Younited, country: FR, careers_url: "https://younited.com/group/en/careers/", ats_guess: null, ats_verified: false, sector: Fintech / Crédit}
+- {name: OpenClassrooms, country: FR, careers_url: "https://jobs.openclassrooms.com/", ats_guess: null, ats_verified: false, sector: Edtech}
+- {name: Lucca, country: FR, careers_url: "https://www.lucca.fr/carrieres", ats_guess: null, ats_verified: false, sector: SaaS RH}  # 404 le 2026-12-15 ; lucca.fr/recrutement est leur logiciel, pas leur page carrière
+- {name: Yousign, country: FR, careers_url: "https://yousign.teamtailor.com/jobs", ats_guess: null, ats_verified: false, sector: SaaS signature électronique}
 - {name: Ogury, country: FR, careers_url: "https://ogury.com/careers/", ats_guess: null, ats_verified: false, sector: Adtech}
 - {name: Ornikar, country: FR, careers_url: "https://www.ornikar.com/carrieres", ats_guess: null, ats_verified: false, sector: Insurtech / Edtech}
 - {name: Botify, country: FR, careers_url: "https://www.botify.com/careers", ats_guess: null, ats_verified: false, sector: SaaS SEO}
-- {name: Partoo, country: FR, careers_url: "https://www.partoo.co/fr/carrieres/", ats_guess: null, ats_verified: false, sector: SaaS marketing local}
+- {name: Partoo, country: FR, careers_url: "https://www.partoo.co/fr/carrieres/", ats_guess: null, ats_verified: false, sector: SaaS marketing local}  # 404 le 2026-12-15 ; la page actuelle est interdite par robots.txt
 - {name: Pasqal, country: FR, careers_url: "https://www.pasqal.com/careers", ats_guess: null, ats_verified: false, sector: Informatique quantique}
-- {name: Alice & Bob, country: FR, careers_url: "https://alice-bob.com/careers/", ats_guess: null, ats_verified: false, sector: Informatique quantique}
-- {name: Electra, country: FR, careers_url: "https://www.go-electra.com/fr/carrieres/", ats_guess: null, ats_verified: false, sector: Recharge électrique}
-- {name: Verkor, country: FR, careers_url: "https://verkor.com/carrieres/", ats_guess: null, ats_verified: false, sector: Batteries}
+- {name: Alice & Bob, country: FR, careers_url: "https://alice-bob.com/careers/", ats_guess: null, ats_verified: false, sector: Informatique quantique}  # 404 le 2026-12-15 ; seule une offre (supprimée depuis) a été trouvée
+- {name: Electra, country: FR, careers_url: "https://careers.go-electra.com/en", ats_guess: null, ats_verified: false, sector: Recharge électrique}
+- {name: Verkor, country: FR, careers_url: "https://verkor.com/en/discover-our-career/", ats_guess: null, ats_verified: false, sector: Batteries}
 - {name: Believe, country: FR, careers_url: "https://www.believe.com/careers", ats_guess: null, ats_verified: false, sector: Musique numérique}
-- {name: Payplug, country: FR, careers_url: "https://www.payplug.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Paiement}
-- {name: Mangopay, country: FR, careers_url: "https://mangopay.com/careers", ats_guess: null, ats_verified: false, sector: Paiement}
+- {name: Payplug, country: FR, careers_url: "https://www.payplug.com/fr/carrieres", ats_guess: null, ats_verified: false, sector: Paiement}  # 404 le 2026-12-15 ; aucune autre page carrière trouvée
+- {name: Mangopay, country: FR, careers_url: "https://career.mangopay.com/", ats_guess: null, ats_verified: false, sector: Paiement}
 - {name: Hugging Face, country: FR, careers_url: "https://apply.workable.com/huggingface/", ats_guess: workable, ats_verified: false, sector: IA / Open source}
-- {name: Doctrine, country: FR, careers_url: "https://www.doctrine.fr/carrieres", ats_guess: null, ats_verified: false, sector: Legaltech}
-- {name: Livestorm, country: FR, careers_url: "https://livestorm.co/careers", ats_guess: null, ats_verified: false, sector: SaaS vidéo}
-- {name: Indy, country: FR, careers_url: "https://www.indy.fr/carrieres/", ats_guess: null, ats_verified: false, sector: Fintech / Comptabilité}
+- {name: Doctrine, country: FR, careers_url: "https://www.doctrine.fr/recrutement", ats_guess: null, ats_verified: false, sector: Legaltech}
+- {name: Livestorm, country: FR, careers_url: "https://livestorm.co/careers", ats_guess: null, ats_verified: false, sector: SaaS vidéo}  # 404 le 2026-12-15 ; les offres renvoient vers Welcome to the Jungle (403)
+- {name: Indy, country: FR, careers_url: "https://jobs.indy.fr", ats_guess: null, ats_verified: false, sector: Fintech / Comptabilité}
 - {name: Zama, country: FR, careers_url: "https://www.zama.ai/careers", ats_guess: null, ats_verified: false, sector: Cryptographie}
 - {name: H Company, country: FR, careers_url: "https://www.hcompany.ai/careers", ats_guess: null, ats_verified: false, sector: IA}
 - {name: Nabla, country: FR, careers_url: "https://www.nabla.com/careers", ats_guess: null, ats_verified: false, sector: IA santé}
@@ -1527,26 +1527,26 @@ companies:
 - {name: Odoo, country: BE, careers_url: "https://www.odoo.com/jobs", ats_guess: null, ats_verified: false, sector: Éditeur ERP}
 - {name: Collibra, country: BE, careers_url: "https://www.collibra.com/company/careers", ats_guess: null, ats_verified: false, sector: SaaS data}
 - {name: Showpad, country: BE, careers_url: "https://www.showpad.com/careers", ats_guess: null, ats_verified: false, sector: SaaS ventes}
-- {name: Teamleader, country: BE, careers_url: "https://www.teamleader.eu/careers", ats_guess: null, ats_verified: false, sector: SaaS PME}
+- {name: Teamleader, country: BE, careers_url: "https://careers.teamleader.eu/", ats_guess: null, ats_verified: false, sector: SaaS PME}
 - {name: Deliverect, country: BE, careers_url: "https://www.deliverect.com/en/careers", ats_guess: null, ats_verified: false, sector: SaaS restauration}
-- {name: Lighthouse, country: BE, careers_url: "https://www.mylighthouse.com/careers", ats_guess: null, ats_verified: false, sector: SaaS hôtellerie}
+- {name: Lighthouse, country: BE, careers_url: "https://www.mylighthouse.com/company/careers", ats_guess: null, ats_verified: false, sector: SaaS hôtellerie}
 - {name: Unifiedpost, country: BE, careers_url: "https://www.unifiedpost.com/en/careers", ats_guess: null, ats_verified: false, sector: Fintech / e-invoicing}
 - {name: Silverfin, country: BE, careers_url: "https://www.silverfin.com/careers", ats_guess: null, ats_verified: false, sector: SaaS comptable}
-- {name: itsme (Belgian Mobile ID), country: BE, careers_url: "https://www.itsme-id.com/en-BE/jobs", ats_guess: null, ats_verified: false, sector: Identité numérique}
+- {name: itsme (Belgian Mobile ID), country: BE, careers_url: "https://www.itsme-id.com/en-BE/jobs", ats_guess: null, ats_verified: false, sector: Identité numérique}  # 404 le 2026-12-15 ; seule une offre (supprimée depuis) a été trouvée
 - {name: Skyline Communications, country: BE, careers_url: "https://skyline.be/jobs", ats_guess: null, ats_verified: false, sector: Logiciel télécoms}
 - {name: Barco, country: BE, careers_url: "https://www.barco.com/en/about-barco/careers", ats_guess: null, ats_verified: false, sector: Technologie / Visualisation}
 - {name: EVS Broadcast Equipment, country: BE, careers_url: "https://evs.com/careers", ats_guess: null, ats_verified: false, sector: Technologie broadcast}
-- {name: Materialise, country: BE, careers_url: "https://www.materialise.com/en/about/careers", ats_guess: null, ats_verified: false, sector: Logiciel 3D}
+- {name: Materialise, country: BE, careers_url: "https://www.materialise.com/en/careers", ats_guess: null, ats_verified: false, sector: Logiciel 3D}
 - {name: Lansweeper, country: BE, careers_url: "https://www.lansweeper.com/careers/", ats_guess: null, ats_verified: false, sector: SaaS IT asset management}
-- {name: Combell, country: BE, careers_url: "https://www.combell.com/en/jobs", ats_guess: null, ats_verified: false, sector: Hébergement / Cloud}
-- {name: Inuits, country: BE, careers_url: "https://inuits.eu/jobs", ats_guess: null, ats_verified: false, sector: Conseil open source / DevOps}
+- {name: Combell, country: BE, careers_url: "https://www.combell.com/en/jobs", ats_guess: null, ats_verified: false, sector: Hébergement / Cloud}  # 404 le 2026-12-15 ; seule une offre (supprimée depuis) a été trouvée
+- {name: Inuits, country: BE, careers_url: "https://inuits.eu/career/", ats_guess: null, ats_verified: false, sector: Conseil open source / DevOps}
 # --- BE · ESN et services IT
-- {name: Cegeka, country: BE, careers_url: "https://www.cegeka.com/en/be/careers", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
+- {name: Cegeka, country: BE, careers_url: "https://www.cegeka.com/en/be/jobs/all-jobs/page/1", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
 - {name: delaware, country: BE, careers_url: "https://www.delaware.pro/en-be/careers", ats_guess: null, ats_verified: false, sector: ESN / Conseil}
 - {name: Inetum-Realdolmen, country: BE, careers_url: "https://www.realdolmen.com/en/careers", ats_guess: null, ats_verified: false, sector: ESN}
 - {name: NRB, country: BE, careers_url: "https://www.nrb.be/en/jobs", ats_guess: null, ats_verified: false, sector: ESN / Infogérance}
 - {name: Smals, country: BE, careers_url: "https://www.smals.be/fr/jobs", ats_guess: null, ats_verified: false, sector: IT secteur public}
-- {name: Cronos Groep, country: BE, careers_url: "https://www.cronos-groep.be/jobs", ats_guess: null, ats_verified: false, sector: ESN}
+- {name: Cronos Groep, country: BE, careers_url: "https://www.cronos-groep.be/jobs", ats_guess: null, ats_verified: false, sector: ESN}  # 404 le 2026-12-15 ; le lien jobs du site mène à la page contact
 - {name: Xylos, country: BE, careers_url: "https://www.xylos.com/jobs", ats_guess: null, ats_verified: false, sector: ESN / Cloud}
 - {name: ACA Group, country: BE, careers_url: "https://www.acagroup.be/en/careers", ats_guess: null, ats_verified: false, sector: ESN}
 - {name: Arηs Group, country: BE, careers_url: "https://www.arhs-group.com/careers/", ats_guess: null, ats_verified: false, sector: ESN}
@@ -1554,18 +1554,18 @@ companies:
 - {name: Colruyt Group, country: BE, careers_url: "https://jobs.colruytgroup.com/", ats_guess: null, ats_verified: false, sector: Distribution / IT interne}
 - {name: bpost, country: BE, careers_url: "https://jobs.bpost.be/", ats_guess: null, ats_verified: false, sector: Logistique / IT interne}
 # --- BE · banques, assurances, télécoms
-- {name: Proximus, country: BE, careers_url: "https://www.proximus.com/careers", ats_guess: null, ats_verified: false, sector: Télécoms}
+- {name: Proximus, country: BE, careers_url: "https://jobs.proximus.com/be/en/job-categories", ats_guess: null, ats_verified: false, sector: Télécoms}
 - {name: Orange Belgium, country: BE, careers_url: "https://corporate.orange.be/en/jobs", ats_guess: null, ats_verified: false, sector: Télécoms}
 - {name: Telenet, country: BE, careers_url: "https://jobs.telenet.be/", ats_guess: null, ats_verified: false, sector: Télécoms}
-- {name: KBC Group, country: BE, careers_url: "https://www.kbc.com/en/careers.html", ats_guess: null, ats_verified: false, sector: Banque / Assurance}
-- {name: Belfius, country: BE, careers_url: "https://www.belfius.be/about-us/en/careers", ats_guess: null, ats_verified: false, sector: Banque}
+- {name: KBC Group, country: BE, careers_url: "https://www.kbc.be/jobs/en.html", ats_guess: null, ats_verified: false, sector: Banque / Assurance}
+- {name: Belfius, country: BE, careers_url: "https://www.belfius.be/about-us/nl/werken-bij-belfius", ats_guess: null, ats_verified: false, sector: Banque}
 - {name: ING Belgium, country: BE, careers_url: "https://www.ing.jobs/belgium", ats_guess: null, ats_verified: false, sector: Banque}
 - {name: Euroclear, country: BE, careers_url: "https://www.euroclear.com/about/en/careers.html", ats_guess: null, ats_verified: false, sector: Infrastructure financière}
 - {name: Swift, country: BE, careers_url: "https://www.swift.com/about-us/careers", ats_guess: null, ats_verified: false, sector: Infrastructure financière}
-- {name: Argenta, country: BE, careers_url: "https://www.argenta.be/nl/jobs.html", ats_guess: null, ats_verified: false, sector: Banque}
+- {name: Argenta, country: BE, careers_url: "https://www.argenta.be/nl/werken-bij-argenta.html", ats_guess: null, ats_verified: false, sector: Banque}
 - {name: Ethias, country: BE, careers_url: "https://www.ethias.be/corporate/fr/jobs.html", ats_guess: null, ats_verified: false, sector: Assurance}
 - {name: AG Insurance, country: BE, careers_url: "https://www.aginsurance.be/careers", ats_guess: null, ats_verified: false, sector: Assurance}
-- {name: Isabel Group, country: BE, careers_url: "https://www.isabelgroup.eu/careers", ats_guess: null, ats_verified: false, sector: Fintech}
+- {name: Isabel Group, country: BE, careers_url: "https://careers.isabel.eu/", ats_guess: null, ats_verified: false, sector: Fintech}
 # --- UK · 100 % remote Royaume-Uni / Europe (ouvert à un candidat basé en France à vérifier offre par offre)
 - {name: Canonical, country: UK, careers_url: "https://canonical.com/careers", ats_guess: greenhouse, ats_verified: false, sector: Open source / Ubuntu}
 - {name: PostHog, country: UK, careers_url: "https://posthog.com/careers", ats_guess: ashby, ats_verified: false, sector: SaaS analytics}

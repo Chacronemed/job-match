@@ -39,6 +39,13 @@ mission: commits per step, this branch pushed, a PR to `main`; fabricated fixtur
    403 / 429, or robots.txt), 13 platform without public feed, 49 own site, 81 not found:
    **78 careers URLs answered 404** (the new entries' URLs need fixing).
    Report: `docs/diagnostics/2026-12-15-ats-discovery.md`.
+8. **Careers URLs fixed** (branch `fix/careers-urls`, PR to `feat/coverage-be-uk`): 61 of
+   the 78 dead `careers_url` replaced by a page seen in search results (or the official
+   home page's own careers link), checked once each (robots.txt, 200, recruitment words).
+   17 kept with a YAML comment saying why (robots.txt, 403, offer gone, nothing found).
+   Discovery re-run on the 61: 17 proposed (Teamtailor 10), 9 platform without public
+   feed, 35 own site. `careers-analytics.recruitee.com` is no longer taken for a board.
+   Report: `docs/diagnostics/2026-12-15-careers-urls.md`.
 
 **Nothing is read yet from the proposals**: boards are added by hand after a check.
 
@@ -2103,8 +2110,11 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 - **Coverage BE / UK (ADR 0032):** the remote rule's patterns are EN + FR only; a Dutch
   « alleen in het VK » is not read. JSON-LD boards re-read a sitemap page that has no
   `JobPosting` each run (set `path_filter` when a sitemap mixes pages). `discover-ats`
-  cannot see an ATS loaded only by JavaScript (one GET). 78 `careers_url` of
-  `companies.yaml` answered 404 on 2026-12-15 (`why` in `config/ats_proposals.yaml`).
+  cannot see an ATS loaded only by JavaScript (one GET). 17 `careers_url` of
+  `companies.yaml` still answer 404 (comment on the line says why). The Edenred proposal
+  (`wd3.myworkdaysite.com/…`) is refused by the loader: the Workday adapter reads only
+  `*.myworkdayjobs.com`. Recruitee sites on their own domain (Teamleader, Isabel Group,
+  Getlink) are reported « sans flux public »: the adapter reads `<slug>.recruitee.com` only.
   Big JSON-LD sites (Accor 6 412 pages, L'Oréal 1 461) read 30 new pages a run, newest
   first, mostly off-topic: activate them only with a `path_filter`. Teamtailor's `remoteStatus` was seen
   as `hybrid` only; `fully` / `remote` / `none` / `onsite` are assumed.
@@ -2209,6 +2219,8 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
   locations, remote UK / Europe rule, FR / NL / EN parsing, market badge, 273 target
   companies, five board types, `discover-ats`, coverage in the run summary.
   Suite 2265 → 2347 passed.
+- **2026-12-15 — careers URLs** (branch `fix/careers-urls`): 61 of 78 dead careers URLs
+  fixed and checked, discovery re-run (17 proposed). Suite 2347 → 2348 passed.
 - **2026-12-09 — audit pass M0 → M2** (autonomous, branch `chore/audit-m0-m2`): audit
   (`docs/audit/AUDIT.md`), ten P1 fixes with regression tests, source health (ADR 0031).
   Fast suite 1965 + 2 failing → 2026 passed; browser + worker 101 → 111 passed.
