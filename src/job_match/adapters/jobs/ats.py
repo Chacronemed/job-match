@@ -323,6 +323,18 @@ class AtsBoardSource:
         return dict(self._listed)
 
     @property
+    def coverage(self) -> dict[str, dict[str, int]]:
+        """Market → ATS → companies with a configured board (ADR 0032), read or not today:
+        what the run summary calls coverage. A company with two boards on one ATS counts
+        once."""
+        seen: dict[str, dict[str, set[str]]] = {}
+        for board in self._boards:
+            seen.setdefault(board.country, {}).setdefault(board.ats, set()).add(
+                board.company.casefold())
+        return {country: {ats: len(names) for ats, names in sorted(per_ats.items())}
+                for country, per_ats in sorted(seen.items())}
+
+    @property
     def board_statuses(self) -> list[dict]:
         """One entry per Workday board, in config order: `{board, company, status, calls,
         listed, fetched, due_in}`, status one of ok / capped / skipped / blocked / error."""

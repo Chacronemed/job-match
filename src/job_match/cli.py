@@ -1362,6 +1362,16 @@ def _print_summary(summary: RunSummary, *, dry_run: bool = False) -> None:
                 f" · {int(b.get('calls') or 0)} calls, {int(b.get('listed') or 0)} listed,"
                 f" {int(b.get('fetched') or 0)} read"
             )
+    if summary.coverage:
+        print("  coverage (companies with a board, per market and ATS):")
+        for country, per_ats in summary.coverage.items():
+            detail = ", ".join(f"{ats} {n}" for ats, n in per_ats.items())
+            print(f"    {country:<6} {sum(per_ats.values()):>4}  ({detail})")
+    if summary.by_market:
+        print("  per market (fetched / eligible / remote to verify):")
+        for market, c in summary.by_market.items():
+            print(f"    {market:<8} {c.get('fetched', 0):>5} / {c.get('eligible', 0):>4}"
+                  f" / {c.get('to_verify', 0):>4}")
     if summary.by_source:
         print("  per source (fetched / eligible / duplicates / api calls):")
         for name in sorted(summary.by_source):

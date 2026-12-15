@@ -13,6 +13,7 @@ from job_match.normalization.countries import (
     belgian_places,
     belgium_accepts,
     country_of,
+    market_key,
     resolve_belgian_target,
 )
 
@@ -90,3 +91,12 @@ def test_unknown_target_resolves_to_none():
 ])
 def test_belgium_accepts(location, targets, accepted):
     assert belgium_accepts(location, targets) is accepted
+
+
+@pytest.mark.parametrize("location, market", [
+    ("Paris", "FR"), ("75 - Paris 15e", "FR"), ("Gent, Belgium", "BE"),
+    ("London, United Kingdom", "UK_EU"), ("Remote - EMEA", "UK_EU"),
+    ("Berlin, Germany", "OTHER"), ("Remote", "UNKNOWN"), ("", "UNKNOWN"),
+])
+def test_market_key(location, market):
+    assert market_key(location) == market

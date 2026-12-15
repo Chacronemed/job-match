@@ -276,7 +276,22 @@ def belgium_accepts(location: str, targets: tuple[str, ...]) -> bool:
                for canonical, region in places)
 
 
+# The run summary's markets (ADR 0032): where each fetched offer is, by its location.
+UK_EU, UNKNOWN = "UK_EU", "UNKNOWN"
+MARKETS = (FR, BE, UK_EU, OTHER, UNKNOWN)
+
+
+def market_key(location: str) -> str:
+    """FR, BE, UK_EU (the UK or Europe-wide, remote or not), OTHER (abroad elsewhere) or
+    UNKNOWN (no country can be read: "Remote", an empty place)."""
+    country = country_of(location or "")
+    if country in (UK, EUROPE):
+        return UK_EU
+    return country or UNKNOWN
+
+
 __all__ = [
-    "BE", "BELGIUM", "EUROPE", "FR", "OTHER", "UK", "belgian_places", "belgium_accepts",
-    "country_of", "names_europe", "names_uk", "resolve_belgian_target",
+    "BE", "BELGIUM", "EUROPE", "FR", "MARKETS", "OTHER", "UK", "UK_EU", "UNKNOWN",
+    "belgian_places", "belgium_accepts", "country_of", "market_key", "names_europe",
+    "names_uk", "resolve_belgian_target",
 ]

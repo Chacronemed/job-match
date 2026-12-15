@@ -20,8 +20,10 @@ from job_match.domain.models import (
     ScoringBreakdown,
 )
 from job_match.eligibility import gate
+from job_match.eligibility import remote as remote_rule
 from job_match.experience import parser as exp_parser
 from job_match.normalization.company import normalize_company
+from job_match.normalization.countries import MARKETS, market_key
 from job_match.normalization.location import block_location, department_of
 from job_match.normalization.title import normalize_title
 from job_match.persistence.db import Database
@@ -96,6 +98,8 @@ def run_jobs(
     # Sources whose company is configured, not parsed (ats): fetched / eligible per company.
     by_company: dict[str, dict[str, dict[str, int]]] = {}
     by_department: dict[str, int] = {}
+    # Where each fetched offer is (ADR 0032): fetched / eligible / to verify per market.
+    by_market: dict[str, dict[str, int]] = {}
     seen_ids: list[int] = []  # rows the search returned today: open by definition
     # Source health (pipelines/health.py): the sources whose fetch raised, the offers seen
     # for the first time per source, and per board {new, eligible} for the board sources.
@@ -178,6 +182,9 @@ def run_jobs(
             # is not in fr_geo).
             offer_dept = department_of(job.location) or "?"
             by_department[offer_dept] = by_department.get(offer_dept, 0) + 1
+            market_tally = by_market.setdefault(
+                market_key(job.location), {"fetched": 0, "eligible": 0, "to_verify": 0})
+            market_tally["fetched"] += 1
 
             # Experience: the source's own field first, then the text
             exp = exp_parser.parse_offer(job.description, job.declared_experience)
@@ -264,6 +271,9 @@ def run_jobs(
             else:
                 eligible += 1
                 counts["eligible"] += 1
+                market_tally["eligible"] += 1
+                if elig.remote == remote_rule.TO_VERIFY:
+                    market_tally["to_verify"] += 1
                 if company_counts is not None:
                     company_counts["eligible"] += 1
                 if board_tally is not None:
@@ -381,6 +391,8 @@ def run_jobs(
         by_company=by_company,
         workday_boards=workday_boards,
         workday_blocked=sum(1 for b in workday_boards if b.get("status") == "blocked"),
+        coverage=_coverage(source_list),
+        by_market={m: by_market[m] for m in MARKETS if m in by_market},
         queries=len(stats),
     )
 
@@ -388,6 +400,17 @@ def run_jobs(
         RunRepository(db.conn).save(summary, started_at, datetime.now(UTC))
 
     return summary
+
+
+def _coverage(sources: list) -> dict[str, dict[str, int]]:
+    """Market → ATS → companies with a board, over the sources that read named boards."""
+    out: dict[str, dict[str, int]] = {}
+    for source in sources:
+        for country, per_ats in (getattr(source, "coverage", None) or {}).items():
+            mine = out.setdefault(country, {})
+            for ats, n in per_ats.items():
+                mine[ats] = mine.get(ats, 0) + n
+    return out
 
 
 def _by_board(sources: list) -> dict[str, dict[str, int]]:

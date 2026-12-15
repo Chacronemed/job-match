@@ -64,6 +64,8 @@ RUN_KEYS: tuple[str, ...] = (
     "by_company",
     "workday_boards",
     "workday_blocked",
+    "coverage",
+    "by_market",
 )
 
 _STRETCH_YEARS_RE = re.compile(r"requires (\d+(?:\.\d+)?)y")
@@ -307,7 +309,8 @@ def run_entry(run: RunRecord) -> dict:
         "finished_at": _iso(run.finished_at),
     }
     for key in RUN_KEYS:
-        mapping = key in ("rejected_by_reason", "by_source", "by_company")
+        mapping = key in ("rejected_by_reason", "by_source", "by_company", "coverage",
+                          "by_market")
         default: object = [] if key in ("outages", "workday_boards") else (
             {} if mapping else 0)
         entry[key] = s.get(key, default)

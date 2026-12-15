@@ -9,6 +9,12 @@
     REMOTE_UK_ONLY: "remote réservé au Royaume-Uni"
   };
   var SOURCE_TEXT = { france_travail: "France Travail", adzuna: "Adzuna", jooble: "Jooble", ats: "Pages carrière" };
+  /* Coverage (ADR 0032): the markets of the run summary, and the ATS of the boards. */
+  var MARKET_RUN_TEXT = { FR: "🇫🇷 France", BE: "🇧🇪 Belgique", UK: "Remote UK-EU",
+    UK_EU: "Royaume-Uni / Europe", OTHER: "autre pays", UNKNOWN: "lieu illisible" };
+  var ATS_RUN_TEXT = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workday: "Workday",
+    smartrecruiters: "SmartRecruiters", talentsoft: "Talentsoft", teamtailor: "Teamtailor",
+    recruitee: "Recruitee", workable: "Workable", personio: "Personio", jsonld: "JSON-LD" };
   /* The same words as adapters/jobs/workday.py STATUS_TEXT (a test keeps them equal). */
   var WORKDAY_STATUS = { ok: "OK", capped: "OK, plafond d'appels atteint", skipped: "sauté par fréquence",
     blocked: "bloqué anti-robot", error: "erreur" };
@@ -293,6 +299,47 @@
         });
         wbox.appendChild(wul);
         card.appendChild(wbox);
+      }
+      /* Coverage (ADR 0032): what each market gave this run, then the companies with a board
+         per market and ATS. Runs stored before it have neither: nothing is shown. */
+      var markets = Object.keys(r.by_market || {});
+      var covered = Object.keys(r.coverage || {});
+      if (markets.length || covered.length) {
+        var cov = el("div", { class: "run-coverage" });
+        if (markets.length) {
+          var mp = el("p", { class: "run-markets" }, ["Par marché : "]);
+          markets.forEach(function (m, i) {
+            var c = r.by_market[m] || {};
+            if (i) mp.appendChild(document.createTextNode(" · "));
+            var parts = [(MARKET_RUN_TEXT[m] || m) + "\u00a0", el("b", { text: String(c.fetched || 0) }),
+              " récupérées, ", el("b", { text: String(c.eligible || 0) }), " éligibles"];
+            if (c.to_verify) parts.push(" dont ", el("b", { text: String(c.to_verify) }), " à vérifier");
+            mp.appendChild(el("span", { class: "run-market", "data-market": m }, parts));
+          });
+          cov.appendChild(mp);
+        }
+        if (covered.length) {
+          var covTotal = 0;
+          covered.forEach(function (c) {
+            Object.keys(r.coverage[c] || {}).forEach(function (a) { covTotal += r.coverage[c][a] || 0; });
+          });
+          var cbox = el("details", { class: "run-companies run-coverage-boards" }, [
+            el("summary", { text: "Couverture : " + covTotal + " entreprise" + (covTotal > 1 ? "s" : "") + " avec une page carrière lue" })
+          ]);
+          var cul = el("ul");
+          covered.forEach(function (c) {
+            var per = r.coverage[c] || {};
+            var ats = Object.keys(per).sort(function (a, b) { return (per[b] || 0) - (per[a] || 0) || a.localeCompare(b); });
+            var n = ats.reduce(function (sum, a) { return sum + (per[a] || 0); }, 0);
+            cul.appendChild(el("li", { "data-country": c }, [
+              (MARKET_RUN_TEXT[c] || c) + " : ", el("b", { text: String(n) }), " — " +
+              ats.map(function (a) { return (ATS_RUN_TEXT[a] || a) + " " + per[a]; }).join(", ")
+            ]));
+          });
+          cbox.appendChild(cul);
+          cov.appendChild(cbox);
+        }
+        card.appendChild(cov);
       }
       list.appendChild(card);
     });

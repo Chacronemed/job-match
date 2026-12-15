@@ -874,3 +874,41 @@ def test_a_source_whose_fetch_raises_is_unavailable_and_one_that_stops_halfway_d
 
     health = {e["source"]: (e["status"], e["fetched"]) for e in summary.health}
     assert health == {"jooble": ("unavailable", 0), "france_travail": ("degraded", 1)}
+
+
+# ---------------------------------------------------------------------------
+# Coverage (ADR 0032): per market, and the boards per market and ATS
+# ---------------------------------------------------------------------------
+
+def test_the_run_summary_counts_each_market_and_the_coverage(db):
+    class CoveredSource(NamedSource):
+        reports_by_company = True
+        coverage = {"FR": {"greenhouse": 2}, "BE": {"teamtailor": 1}}
+
+    remote = dict(workplace_type=WorkplaceType.REMOTE, location="London, United Kingdom")
+    jobs = [
+        _job("greenhouse:a:1", source="ats", company="A"),  # Paris
+        _job("teamtailor:b:2", source="ats", company="B", location="Gent, Belgium",
+             title="Cloud Engineer", url="https://example.com/jobs/b2"),
+        _job("lever:c:3", source="ats", company="C", title="SRE", url="https://example.com/c3",
+             description="Fully remote across Europe. Kubernetes.", **remote),
+        _job("lever:c:4", source="ats", company="C", title="Platform Engineer",
+             url="https://example.com/c4", description="Kubernetes and Terraform.", **remote),
+        _job("lever:c:5", source="ats", company="C", title="Site Reliability Engineer",
+             url="https://example.com/c5", workplace_type=WorkplaceType.REMOTE,
+             location="London, United Kingdom",
+             description="Kubernetes. You must have the right to work in the UK."),
+    ]
+    summary = run_jobs([CoveredSource("ats", jobs)], _profile(), _settings(), db, {})
+
+    assert summary.coverage == {"FR": {"greenhouse": 2}, "BE": {"teamtailor": 1}}
+    # No Belgian place in `geography.belgium` here: the Belgian offer is fetched, not kept.
+    assert summary.by_market == {
+        "FR": {"fetched": 1, "eligible": 1, "to_verify": 0},
+        "BE": {"fetched": 1, "eligible": 0, "to_verify": 0},
+        "UK_EU": {"fetched": 3, "eligible": 2, "to_verify": 1},
+    }
+    assert summary.rejected_by_reason.get("REMOTE_UK_ONLY") == 1
+    payload = json.loads(db.conn.execute("SELECT summary_json FROM runs").fetchone()[0])
+    assert payload["by_market"] == summary.by_market
+    assert payload["coverage"] == summary.coverage
