@@ -350,6 +350,23 @@ window.JM = window.JM || {};
     return b;
   }
 
+  /* Where the offer is (ADR 0032): 🇫🇷, 🇧🇪 or « Remote UK-EU », and « À vérifier » when a
+     remote UK / Europe offer does not say a France-based candidate is welcome. */
+  var MARKET_TEXT = { FR: "🇫🇷", BE: "🇧🇪", REMOTE: "Remote UK-EU" };
+  var MARKET_TITLE = { FR: "France", BE: "Belgique", REMOTE: "100 % remote, Royaume-Uni ou Europe" };
+  function marketBadges(j, cls) {
+    var market = j.market || "FR";
+    var out = [el("span", { class: (cls || "badge") + " badge-market market-" + market.toLowerCase(),
+      title: MARKET_TITLE[market] || market, "aria-label": MARKET_TITLE[market] || market,
+      text: MARKET_TEXT[market] || market })];
+    if (j.remote_check === "to_verify") {
+      out.push(el("span", { class: (cls || "badge") + " badge-verify",
+        title: "Remote UK / Europe : l’offre ne dit pas si un candidat basé en France est accepté" +
+          (j.remote_evidence ? " (" + j.remote_evidence + ")" : ""), text: "À vérifier" }));
+    }
+    return out;
+  }
+
   function refreshBadges(key) {
     (badges[key] || []).forEach(function (entry) {
       var s = T.rowStatus(entry.row, track.apps);
@@ -888,14 +905,15 @@ window.JM = window.JM || {};
     var expired = !!(j.key && track.status === "ready" && T.isExpired(track.apps[j.key], postingByKey[j.key]));
     var archState = j.key && track.status === "ready" && !expired ? JM.archiveStateOf(j.key) : null;
     var tags = el("div", { class: "record-tags" }, [
-      status !== "to_review" ? statusBadge(j) : null,
+      status !== "to_review" ? statusBadge(j) : null
+    ].concat(marketBadges(j, "pill")).concat([
       expired ? el("span", { class: "status-badge is-expired", text: "Expirée", title: "La source a retiré l’offre" }) : null,
       archState ? el("span", { class: "status-badge is-archived", title: "Archivée automatiquement : « Réactiver » la remet dans la liste pour " + T.ARCHIVE.kept_days + " jours", text: "Archivée · " + T.archiveReason(archState) }) : null,
       el("span", { class: "pill", text: j.contract && j.contract !== "UNKNOWN" ? j.contract : "Contrat inconnu" }),
       el("span", { class: "pill", text: yearsText(j.required_years, j.probably_senior) }),
       el("span", { class: "pill", title: j.posted_at ? fmtDate(j.posted_at) : null, text: ageText(j.age_days) }),
       el("span", { class: "pill", title: j.source === "ats" ? "Page carrière de " + (j.company || "l’entreprise") : null, text: sourceText(j) || "Source inconnue" })
-    ]);
+    ]));
     box.appendChild(el("header", { class: "record-head" }, [
       el("h2", { id: "record-title", tabindex: "-1", title: j.title || null, text: j.title || "—" }),
       el("p", { class: "record-sub", text: [j.company || "Entreprise non communiquée", j.location].filter(Boolean).join(" · ") }),
@@ -1157,6 +1175,7 @@ window.JM = window.JM || {};
   JM.showTab = showTab;
   JM.showToast = showToast;
   JM.statusBadge = statusBadge;
+  JM.marketBadges = marketBadges;
   JM.statusOfJob = statusOfJob;
   JM.syncHash = syncHash;
   JM.thresholds = thresholds;

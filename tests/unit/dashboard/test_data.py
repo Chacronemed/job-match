@@ -21,6 +21,7 @@ JOB_KEYS = {
     "published_at",
     "posted_at", "age_days", "url", "explanations", "positive", "negative", "missing", "why",
     "description_excerpt", "ai_hash", "apply_form", "closed",
+    "market", "remote_check", "remote_evidence",
 }
 RUN_KEYS = {
     "id", "pipeline", "started_at", "finished_at", "fetched", "normalized",
@@ -70,6 +71,7 @@ def test_job_entry_keys_and_fields(dashboard_data):
     assert set(strong) == JOB_KEYS
     assert strong["title"] == seed.xss_title  # verbatim: the page escapes, the data does not
     assert strong["department"] == "75"
+    assert (strong["market"], strong["remote_check"]) == ("FR", None)
     assert strong["contract"] == "CDI"
     assert strong["url"] == "https://example.test/strong"
     assert strong["explanations"] == ["+15 kubernetes (title)", "+10 terraform"]

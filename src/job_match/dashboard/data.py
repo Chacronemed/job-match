@@ -26,7 +26,9 @@ from job_match.domain.models import (
     LeadDetail,
     RunRecord,
 )
+from job_match.eligibility import remote as remote_rule
 from job_match.normalization.company import normalize_company
+from job_match.normalization.countries import BE, country_of
 from job_match.normalization.location import department_of
 from job_match.normalization.text import normalize_text
 from job_match.normalization.title import normalize_title
@@ -215,10 +217,23 @@ def ai_hash(title: str | None, excerpt: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def market_of(job: Job) -> tuple[str, str | None, str | None]:
+    """(market, remote check, its sentence) for the dashboard's badge (ADR 0032).
+
+    `REMOTE` for a job located in the UK or Europe-wide (the remote rule's verdict comes with
+    it: `open`, or `to_verify` when the offer does not say whether France is fine), `BE` for
+    a Belgian location, `FR` for everything else: the gate kept only those."""
+    check = remote_rule.assess(job)
+    if check is not None:
+        return "REMOTE", check.verdict, check.evidence
+    return ("BE" if country_of(job.location) == BE else "FR"), None, None
+
+
 def job_entry(job: Job, strong_threshold: int, now: datetime) -> dict:
     bd = job.scoring_breakdown
     posted = posted_at(job)
     excerpt = description_excerpt(job.description)
+    market, remote_check, remote_evidence = market_of(job)
     return {
         "id": job.id,
         # The tracking key in D1 (`source:source_job_id`), stable across DB rebuilds.
@@ -229,6 +244,11 @@ def job_entry(job: Job, strong_threshold: int, now: datetime) -> dict:
         "company": job.company,
         "department": department_of(job.location),
         "location": job.location,
+        # FR / BE / REMOTE (UK or Europe-wide, fully remote); `remote_check` is `to_verify`
+        # when the offer does not say a France-based candidate is welcome (badge).
+        "market": market,
+        "remote_check": remote_check,
+        "remote_evidence": _evidence(remote_evidence),
         "contract": job.contract_type.value,
         "source": job.source,
         # The ATS behind an `ats` offer (its id is `<ats>:<slug>:<id>`, ADR 0020).

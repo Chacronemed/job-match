@@ -364,6 +364,9 @@ table.data.jobs tr.details td { display: block; padding: 0 17px 16px 17px; borde
 .badge-ai.ai-tenter { color: var(--amber-11); background: var(--amber-3); }
 .badge-ai.ai-hors_sujet, .badge-bad { color: var(--red-11); background: var(--red-3); }
 .badge-reprocess { color: var(--accent-ink); background: var(--accent-soft); }
+/* Market (ADR 0032): the flags read on their own; « Remote UK-EU » in the accent, « À vérifier » amber. */
+.badge-market.market-remote { color: var(--accent-ink); background: var(--accent-soft); }
+.badge-verify { color: var(--amber-11); background: var(--amber-3); }
 /* Exécutions: a source read as down (ADR 0027), one quiet amber line per source on the run card. */
 .run-outage { margin: 8px 0 0; padding: 7px 10px; border-radius: var(--r); background: var(--amber-3); color: var(--amber-11); border: 1px solid rgba(255, 197, 61, 0.2); font-size: var(--fs-sm); }
 .run-outage b { color: inherit; }
