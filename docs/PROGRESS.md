@@ -3,6 +3,37 @@
 > Updated by Claude at the end of every session. Read this first when resuming.
 
 ## Current milestone
+**Funding report** (2026-12-17, branch `feat/funding-report` from `main` ea03ce2, PR to
+`main` reviewed by me; no workflow, no deploy; fabricated fixtures only; ADR 0033).
+1. **CLI** `job-match funding-report [--since 30d|YYYY-MM-DD] [--format md|html] [--out PATH]`
+   (`funding/report.py`): local DB + `companies.yaml` / `ats_boards.yaml` → `data/reports/
+   funding-report-<date>.<ext>`, counts only on stdout. Summary (raises, one per company;
+   verified total per currency; by round / sector / month), top `funding.report.top` (20) in
+   the digest's order and filters, per lead: verified amount / round / investors, proof
+   sentence, careers page / ATS, DevOps/Cloud and tech offers already collected, status
+   « recrute DevOps » / « recrute tech » / « aucun signal »; « À contacter » = recrute tech.
+   Unknown = « non communiqué ». No existing report or command covered this (checked CLI,
+   docs, ADRs); the digest's ranking and filters are reused, not copied.
+2. **Config** `funding.report` (since_days 30, top 20, `tech_hiring_terms`); `companies.yaml`
+   `sector` now read (`TargetCompany.sector`), used when the event has none (always today).
+   `LeadDetail.sector`, `FundingEventRepository.list_since`,
+   `JobRepository.open_titles_by_company`; `lead_filter._sort_key` → `lead_sort_key`.
+3. **Dashboard, Leads**: « Télécharger le rapport » (`assets/leadsreport.js`, pure, Node-tested):
+   Markdown built in the page from `data.json`, which now carries per lead `signal`,
+   `careers_url`, `ats`, `devops_jobs`, `devops_count`, `tech_count`, `tech_term`, `rank`,
+   `excluded`, `sector`, plus `leads_report_top`. Blob download, CSP unchanged.
+4. **Optional, off**: `GET /api/funding/report` serves `site/funding-report.md` (written by
+   `job-match dashboard`) as is; 404 unless the var `FUNDING_REPORT_ROUTE` is `on`, then the
+   ADR 0018 service token may read it. How to wire n8n's Monday email: `docs/n8n-funding-report.md`.
+5. **Tests**: `tests/unit/funding/test_report.py`, `tests/unit/test_cli_funding_report.py`,
+   `worker/test/funding-report.test.mjs`, dashboard data/render/CLI tests updated.
+   Suite 2348 → 2370 passed (ruff clean). Local DB has no funding data: the real run gives an
+   empty but well-formed report; check it on the private DB.
+
+**Next step:** run `job-match funding-report` on the private DB snapshot and read the first
+real report (signal quality, `tech_hiring_terms`); decide whether to turn the n8n route on.
+
+### Previous milestone
 **Coverage: Belgium, fully remote UK / Europe, more career-site feeds** (branch
 `feat/coverage-be-uk` from `main` 1a32e81, 2026-12-15, ADR 0032; git exception for this
 mission: commits per step, this branch pushed, a PR to `main`; fabricated fixtures only).
@@ -49,7 +80,7 @@ mission: commits per step, this branch pushed, a PR to `main`; fabricated fixtur
 
 **Nothing is read yet from the proposals**: boards are added by hand after a check.
 
-### Previous milestone
+### Earlier milestone (audit)
 **Audit pass M0 → M2** (branch `chore/audit-m0-m2` from `main` 8197366, 2026-12-09, cloud
 session, autonomous mode; reports in French under `docs/audit/`; nothing read from or written
 to production, no workflow triggered, no deploy).
@@ -2107,6 +2138,11 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 - ~~**M9 — WAL flush before data-repo push:**~~ **Resolved in M9.** `PRAGMA wal_checkpoint(TRUNCATE)` + `VACUUM` run in daily.yml before DB push. `*.sqlite-wal` and `*.sqlite-shm` added to `.gitignore`.
 
 ## Known issues
+- **Funding report (ADR 0033):** a company counts as one raise per window, so two real raises
+  of the same company within a long `--since` (e.g. 365d) count once. The sector is almost
+  always « non communiqué » (the extractor never fills it; only companies of `companies.yaml`
+  have one). The browser download covers every displayed lead, not the 30-day window. The
+  served `funding-report.md` is as old as the last dashboard build.
 - **Coverage BE / UK (ADR 0032):** the remote rule's patterns are EN + FR only; a Dutch
   « alleen in het VK » is not read. JSON-LD boards re-read a sitemap page that has no
   `JobPosting` each run (set `path_filter` when a sitemap mixes pages). `discover-ats`
@@ -2215,6 +2251,9 @@ Watch the logs — they show only aggregate counts (fetched/eligible/strong), ne
 
 ## Session log
 
+- **2026-12-17 — funding report** (branch `feat/funding-report`, ADR 0033): `job-match funding-report`
+  (md / html), Leads « Télécharger le rapport », optional `/api/funding/report` (off) for n8n.
+  Suite 2348 → 2370 passed.
 - **2026-12-15 — coverage BE / UK** (branch `feat/coverage-be-uk`, ADR 0032): Belgian
   locations, remote UK / Europe rule, FR / NL / EN parsing, market badge, 273 target
   companies, five board types, `discover-ats`, coverage in the run summary.

@@ -64,7 +64,23 @@
     return el("tr", { class: "details", id: "lead-details-" + l.id }, td);
   }
 
+  /* « Télécharger le rapport »: the Markdown of leadsreport.js, saved from a Blob (no request,
+     CSP unchanged). The button is off when there is no lead. */
+  function downloadReport() {
+    var data = JM.data || {};
+    var R = window.JMLeadsReport;
+    var text = R.buildMarkdown(leads, { generatedAt: data.generated_at, top: data.leads_report_top });
+    var url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    var a = el("a", { href: url, download: R.fileName(data.generated_at) });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1000);
+  }
+  var reportBtn = byId("leads-report");
+  if (reportBtn) reportBtn.addEventListener("click", downloadReport);
+
   function renderLeads() {
+    if (reportBtn) reportBtn.disabled = leads.length === 0;
     var body = byId("leads-body");
     clear(body);
     byId("leads-rowcount").textContent = leads.length + " leads de financement · priorité haute d’abord";
@@ -110,4 +126,5 @@
 
   /* Shared with the other files. */
   JM.renderLeads = renderLeads;
+  JM.downloadLeadsReport = downloadReport;
 })(window.JM);

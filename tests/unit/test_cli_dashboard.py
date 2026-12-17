@@ -35,7 +35,7 @@ def test_dashboard_writes_site_and_prints_counts_only(
     real_build = dashboard_data.build_dashboard_data
     monkeypatch.setattr(
         dashboard_data, "build_dashboard_data",
-        lambda db, settings, _now: real_build(db, settings, seed.now),
+        lambda db, settings, _now, careers=None: real_build(db, settings, seed.now, careers),
     )
 
     _cmd_dashboard(argparse.Namespace(out="site"))
@@ -46,6 +46,9 @@ def test_dashboard_writes_site_and_prints_counts_only(
     index = tmp_project / "site" / "index.html"
     data = json.loads((tmp_project / "site" / "data.json").read_text(encoding="utf-8"))
     assert index.exists() and len(data["jobs"]) == 3
+    # The file the optional /api/funding/report serves as is (written at build time).
+    assert (tmp_project / "site" / "funding-report.md").read_text(
+        encoding="utf-8").startswith("# Levées de fonds")
 
 
 def test_dashboard_without_a_database_exits_1(tmp_project, monkeypatch, capsys):

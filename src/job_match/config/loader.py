@@ -22,6 +22,7 @@ from job_match.config.schema import (
     Filters,
     FTSearch,
     FundingConfig,
+    FundingReportConfig,
     GeographyConfig,
     JMSConfig,
     JobsConfig,
@@ -178,7 +179,7 @@ def load_companies(path: Path) -> list[TargetCompany]:
     """The target companies of `config/companies.yaml`, in file order. Missing file: none.
 
     Only what detection needs is read (name, careers_url, ats_guess, priority, country,
-    ats_verified); the rest of each entry (sector, sites, why) is for me, not for the code.
+    ats_verified), plus `sector` for the funding report; the rest (sites, why) is for me.
     A `careers_url` that is not http(s) is dropped: it would be fetched. `country` is FR, BE
     or UK (ADR 0032), FR when absent.
     """
@@ -205,6 +206,7 @@ def load_companies(path: Path) -> list[TargetCompany]:
             priority=priority if isinstance(priority, int) else None,
             country=country,
             ats_verified=entry.get("ats_verified") is True,
+            sector=str(entry.get("sector") or "").strip() or None,
         ))
     return companies
 
@@ -310,6 +312,7 @@ def load_settings(path: Path) -> Settings:
                 funding_raw.get("job_link_days", funding_defaults.job_link_days)
             ),
             lead_filters=_parse_lead_filters(funding_raw.get("lead_filters"), path),
+            report=_parse_funding_report(funding_raw.get("report"), path),
         ),
         relevance=_parse_relevance(raw.get("relevance"), path),
         title_relevance=_parse_title_relevance(raw.get("title_relevance"), path),
@@ -354,6 +357,22 @@ def _parse_lead_filters(value: object, path: Path) -> LeadFilterConfig:
             raw.get("exclude_sectors"), "funding.lead_filters.exclude_sectors", path
         ),
         fx_to_eur={str(k).upper(): float(v) for k, v in fx.items()},
+    )
+
+
+def _parse_funding_report(value: object, path: Path) -> FundingReportConfig:
+    raw = _mapping(value, "funding.report", path)
+    d = FundingReportConfig()
+    since_days = int(raw.get("since_days", d.since_days))
+    top = int(raw.get("top", d.top))
+    if since_days < 1 or top < 1:
+        raise ConfigError(f"funding.report.since_days and .top must be >= 1 (in {path})")
+    return FundingReportConfig(
+        since_days=since_days,
+        top=top,
+        tech_hiring_terms=_str_list(
+            raw.get("tech_hiring_terms"), "funding.report.tech_hiring_terms", path
+        ),
     )
 
 

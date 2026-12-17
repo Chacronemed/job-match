@@ -94,6 +94,9 @@ class TargetCompany:
     country: str = "FR"
     # The board is checked and in ats_boards.yaml: `discover-ats` leaves it alone.
     ats_verified: bool = False
+    # My own label in companies.yaml; the funding report falls back on it (the extractor
+    # never fills a sector).
+    sector: str | None = None
 
 
 @dataclass(frozen=True)
@@ -400,6 +403,17 @@ class DocumentsConfig:
 
 
 @dataclass
+class FundingReportConfig:
+    """`job-match funding-report` (and the Leads download): the window, the top's length, and
+    the words that make an article's hiring sentence a *tech* hiring signal (whole words,
+    accent- and case-insensitive). A job title's own family comes from `title_relevance`."""
+
+    since_days: int = 30
+    top: int = 20
+    tech_hiring_terms: list[str] = field(default_factory=list)
+
+
+@dataclass
 class FundingConfig:
     requests_per_second: float = 1.0
     extract_max_chars: int = 600
@@ -407,6 +421,7 @@ class FundingConfig:
     lead_dedup_days: int = 30  # no second Lead for the same company within this window
     job_link_days: int = 180  # a job is flagged when its company raised within this window
     lead_filters: LeadFilterConfig = field(default_factory=LeadFilterConfig)
+    report: FundingReportConfig = field(default_factory=FundingReportConfig)
 
 
 @dataclass

@@ -298,6 +298,36 @@ class LeadDetail:
     evidence: dict[str, str] = field(default_factory=dict)
     open_jobs: int = 0  # eligible, canonical, recent jobs at the same company
     country: str | None = None
+    sector: str | None = None  # funding_events.sector (the extractor leaves it unknown)
+
+
+@dataclass(frozen=True, slots=True)
+class FundingEventDetail:
+    """Read model for the funding report: one stored funding event with its company.
+
+    `date` is the event date when the extractor found one, else the article's publication
+    date, else the collection date (ISO, day only). A funding event is never a Job.
+    """
+
+    event_id: int
+    company_id: int
+    company: str
+    date: str
+    amount: float | None = None
+    currency: str | None = None
+    round: str | None = None
+    sector: str | None = None
+    evidence: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class OpenJobTitle:
+    """Read model: an open, canonical job of a company (any eligibility), for the funding
+    report's hiring signal. Only its title and link, never its description."""
+
+    company_id: int
+    title: str
+    url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

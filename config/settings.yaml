@@ -152,6 +152,17 @@ funding:
     min_amount_eur: null      # e.g. 1000000; unknown amounts always pass
     exclude_sectors: []       # keywords matched in the article title / evidence sentences
     fx_to_eur: {USD: 0.92, GBP: 1.17}  # approximate, only for min_amount_eur
+  # `job-match funding-report` and the Leads « Télécharger le rapport ». A lead « recrute
+  # DevOps » when an open offer of its company has a title_relevance core title; « recrute
+  # tech » when one has a near or relevance.dev_titles title, or when the article's hiring
+  # sentence names one of these words (whole words). Nothing else counts as a signal.
+  report:
+    since_days: 30
+    top: 20
+    tech_hiring_terms: [tech, technique, techniques, technologique, technologiques,
+                        ingénieur, ingénieurs, ingénieure, ingénieures, engineer, engineers,
+                        engineering, développeur, développeurs, développeuse, développeuses,
+                        developer, developers, R&D, informatique, devops, cloud, data, CTO]
 
 # Relevance gate (before scoring): a job must match >=1 preferred skill OR have one of these
 # in its title (accent-insensitive word prefix: "infra" matches "infrastructure").

@@ -22,6 +22,10 @@
 //                                   (a recruiter email from n8n, classified by Haiku; ADR 0018)
 //   GET  /api/followups/due      -> {today, due: [{key, title, company, url, applied_at, follow_up_at}]}
 //   PUT  /api/inbox/:message_id  -> {item, application}  (Valider / Corriger / Ignorer)
+//   GET  /api/funding/report     -> text/markdown: the funding report the dashboard build wrote
+//                                   (site/funding-report.md), served as is. Off unless the var
+//                                   FUNDING_REPORT_ROUTE is "on"; then the service token may read
+//                                   it too (n8n's Monday email, docs/n8n-funding-report.md).
 // Every API call needs a valid Access JWT: my login (an `email` claim) everywhere, or the Access
 // service token whose Client ID is the ACCESS_SERVICE_CN secret (the `common_name` claim) on
 // /api/inbox and /api/followups/due only. Browser calls must be same-origin; JSON only, no CORS.
@@ -62,6 +66,8 @@ const APP_COLUMNS =
 const INBOX_MAX_BODY = 64 * 1024; // an email, cut to 4 000 characters before the model anyway
 // The routes a service token may call (ADR 0018); everything else is mine alone.
 const SERVICE_ROUTES = new Set(["/api/inbox", "/api/followups/due"]);
+const FUNDING_REPORT = "/api/funding/report";
+const fundingReportOn = (env) => env.FUNDING_REPORT_ROUTE === "on";
 const BASE_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -244,6 +250,21 @@ async function getFollowupsDue(env) {
   return json(200, { today, due: await listFollowupsDue(env.DB, await loadAsset(env, "/data.json"), today) });
 }
 
+// Read-only and computed by Python at build time: the Worker copies a static file (10 ms CPU).
+async function getFundingReport(env) {
+  let res;
+  try {
+    res = await env.ASSETS.fetch(new Request("https://assets.invalid/funding-report.md"));
+  } catch {
+    res = null;
+  }
+  if (!res || res.status !== 200) return fail(404, "no funding report: rebuild the dashboard");
+  return new Response(await res.text(), {
+    status: 200,
+    headers: { ...BASE_HEADERS, "Content-Type": "text/markdown; charset=utf-8" },
+  });
+}
+
 async function putInbox(request, env, id) {
   const read = await readJson(request);
   if (read.error) return fail(...read.error);
@@ -277,6 +298,9 @@ async function route(request, env, url, ctx) {
   }
   if (path === "/api/followups/due") {
     return request.method === "GET" ? getFollowupsDue(env) : fail(405, "method not allowed");
+  }
+  if (path === FUNDING_REPORT && fundingReportOn(env)) {
+    return request.method === "GET" ? getFundingReport(env) : fail(405, "method not allowed");
   }
   if (path.startsWith("/api/inbox/")) {
     const id = decodeKey(path.slice("/api/inbox/".length));
@@ -351,7 +375,8 @@ export async function handleApi(request, env, ctx) {
   const who = principalOf(identity, env);
   if (!who) return fail(401, "unauthenticated");
   // A machine (n8n) reaches two routes and sends no Origin; a browser must be same-origin.
-  if (who.kind === "service" && !SERVICE_ROUTES.has(url.pathname)) return fail(403, "service token: route not allowed");
+  const serviceMay = SERVICE_ROUTES.has(url.pathname) || (url.pathname === FUNDING_REPORT && fundingReportOn(env));
+  if (who.kind === "service" && !serviceMay) return fail(403, "service token: route not allowed");
   if (who.kind === "user" && !sameOrigin(request, url)) return fail(403, "cross-origin request refused");
   try {
     return await route(request, env, url, ctx);
