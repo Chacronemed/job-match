@@ -3,7 +3,7 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -219,6 +219,18 @@ def main() -> None:
     frep_p.add_argument("--dry-run", action="store_true",
                         help="Fetch and extract but write nothing to the database")
 
+    freport_p = sub.add_parser(
+        "funding-report",
+        help="Report of the collected funding rounds and leads (local DB -> data/reports/)",
+    )
+    freport_p.add_argument("--since", metavar="Nd|YYYY-MM-DD", default=None,
+                           help="Window start: 30d (default: funding.report.since_days) "
+                                "or a date")
+    freport_p.add_argument("--format", choices=("md", "html"), default="md",
+                           help="Markdown (default) or a standalone HTML page")
+    freport_p.add_argument("--out", metavar="PATH", default=None,
+                           help="Output file (default: data/reports/funding-report-<date>.<ext>)")
+
     cv_p = sub.add_parser("cv", help="Master CV for the application documents (private/)")
     cv_sub = cv_p.add_subparsers(dest="cv_command", metavar="SUBCOMMAND")
     cv_sub.add_parser("validate", help="Check private/cv_master.yaml and contact.yaml")
@@ -287,6 +299,8 @@ def main() -> None:
         else:
             funding_p.print_help()
             sys.exit(1)
+    elif args.command == "funding-report":
+        _cmd_funding_report(args)
     elif args.command == "apply":
         _cmd_apply(args)
     elif args.command == "cv":
@@ -1106,20 +1120,28 @@ def _cmd_dashboard(args: argparse.Namespace) -> None:
 
     from datetime import UTC, datetime
 
-    from job_match.config.loader import load_settings
+    from job_match.config.loader import load_ats_boards, load_companies, load_settings
     from job_match.dashboard.data import build_dashboard_data
     from job_match.dashboard.render import write_site
+    from job_match.funding.report import careers_index, format_markdown, load_report
     from job_match.persistence.db import Database
 
-    settings = load_settings(_config_dir() / "settings.yaml")
+    cfg = _config_dir()
+    settings = load_settings(cfg / "settings.yaml")
     db_path = _data_dir() / "jobs.sqlite"
     if not db_path.exists():
         print(f"No database at {db_path}: run `job-match run` first.", file=sys.stderr)
         sys.exit(1)
 
+    careers = careers_index(load_companies(cfg / "companies.yaml"),
+                            load_ats_boards(cfg / "ats_boards.yaml"))
+    now = datetime.now(UTC)
+    since = now.date() - timedelta(days=settings.funding.report.since_days)
     with Database(path=str(db_path)) as db:
-        data = build_dashboard_data(db, settings, datetime.now(UTC))
-    write_site(data, Path(args.out), _ai_profile(args))
+        data = build_dashboard_data(db, settings, now, careers)
+        # Served as is by the optional /api/funding/report (n8n), never computed there.
+        report = format_markdown(load_report(db.conn, settings, careers, since, now))
+    write_site(data, Path(args.out), _ai_profile(args), funding_report=report)
 
     by_section = {s: 0 for s in ("strong", "eligible", "stretch")}
     for job in data["jobs"]:
@@ -1210,6 +1232,56 @@ def _cmd_ai_report(args: argparse.Namespace) -> None:
     print(
         f"AI report: {report.total} disagreements since {since.isoformat()}"
         f" ({report.with_decision} with a Tri verdict) -> {out}"
+    )
+
+
+def parse_since(value: str | None, default_days: int, today: date) -> date:
+    """`30d` (days back from today) or `YYYY-MM-DD`; None -> `default_days` back."""
+    if value is None:
+        return today - timedelta(days=default_days)
+    text = value.strip().lower()
+    if text.endswith("d") and text[:-1].isdigit() and int(text[:-1]) > 0:
+        return today - timedelta(days=int(text[:-1]))
+    return date.fromisoformat(text)  # ValueError on anything else
+
+
+def _cmd_funding_report(args: argparse.Namespace) -> None:
+    """Local only, like ai-report: the report names companies and offers, so it never runs in
+    the public CI log, and it writes into data/reports/ (gitignored). Prints counts only."""
+    from job_match.config.loader import load_ats_boards, load_companies, load_settings
+    from job_match.funding.report import (
+        careers_index,
+        format_html,
+        format_markdown,
+        load_report,
+    )
+    from job_match.persistence.db import Database
+
+    now = datetime.now(UTC)
+    cfg = _config_dir()
+    settings = load_settings(cfg / "settings.yaml")
+    try:
+        since = parse_since(args.since, settings.funding.report.since_days, now.date())
+    except ValueError:
+        print(f"--since must be Nd (e.g. 30d) or YYYY-MM-DD, got {args.since!r}",
+              file=sys.stderr)
+        sys.exit(1)
+    db_path = _data_dir() / "jobs.sqlite"
+    if not db_path.exists():
+        print(f"No database at {db_path}: run `job-match funding run` first.", file=sys.stderr)
+        sys.exit(1)
+    index = careers_index(load_companies(cfg / "companies.yaml"),
+                          load_ats_boards(cfg / "ats_boards.yaml"))
+    with Database(path=str(db_path)) as db:
+        report = load_report(db.conn, settings, index, since, now)
+    text = format_html(report) if args.format == "html" else format_markdown(report)
+    name = f"funding-report-{now.date().isoformat()}.{args.format}"
+    out = Path(args.out) if args.out else _data_dir() / "reports" / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(
+        f"Funding report since {since.isoformat()}: {report.raises} raises, {report.leads} leads"
+        f" (top {len(report.top)}, {len(report.to_contact)} to contact) -> {out}"
     )
 
 

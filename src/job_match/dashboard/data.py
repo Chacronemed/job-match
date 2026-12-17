@@ -27,11 +27,19 @@ from job_match.domain.models import (
     RunRecord,
 )
 from job_match.eligibility import remote as remote_rule
+from job_match.funding.report import (
+    JOBS_SHOWN,
+    Careers,
+    HiringSignal,
+    company_careers,
+    lead_signals,
+)
 from job_match.normalization.company import normalize_company
 from job_match.normalization.countries import BE, country_of
 from job_match.normalization.location import department_of
 from job_match.normalization.text import normalize_text
 from job_match.normalization.title import normalize_title
+from job_match.notification.lead_filter import exclusion_reason, lead_sort_key
 from job_match.persistence.db import Database
 from job_match.persistence.repositories import JobRepository, LeadRepository, RunRepository
 from job_match.pipelines.health import HISTORY_RUNS, source_health
@@ -278,7 +286,17 @@ def job_entry(job: Job, strong_threshold: int, now: datetime) -> dict:
     }
 
 
-def lead_entry(lead: LeadDetail) -> dict:
+def lead_entry(
+    lead: LeadDetail,
+    signal: HiringSignal | None = None,
+    rank: int | None = None,
+    excluded: str | None = None,
+    sector: str | None = None,
+) -> dict:
+    """A lead as the Leads view shows it. `signal`, `rank` (the digest's order, 1 first) and
+    `excluded` (a digest filter's reason) feed the « Télécharger le rapport » button, which
+    only formats them: nothing is recomputed in the page."""
+    s = signal or HiringSignal()
     return {
         "id": lead.lead_id,
         "company": lead.company,
@@ -297,6 +315,18 @@ def lead_entry(lead: LeadDetail) -> dict:
         "article_title": lead.article_title,
         "evidence": dict(lead.evidence),
         "open_jobs": lead.open_jobs,
+        "sector": lead.sector or sector,  # else companies.yaml's own label
+        "rank": rank,
+        "excluded": excluded,
+        "signal": s.status,
+        "careers_url": s.careers_url,
+        "ats": s.ats,
+        "devops_jobs": [
+            {"title": j.title, "url": safe_url(j.url)} for j in s.devops_jobs[:JOBS_SHOWN]
+        ],
+        "devops_count": len(s.devops_jobs),
+        "tech_count": len(s.tech_jobs),
+        "tech_term": s.article_term,
     }
 
 
@@ -322,7 +352,31 @@ def run_entry(run: RunRecord) -> dict:
     return entry
 
 
-def build_dashboard_data(db: Database, settings: Settings, now: datetime) -> dict:
+def lead_entries(
+    db: Database,
+    leads: list[LeadDetail],
+    settings: Settings,
+    careers: dict[str, Careers] | None,
+    now: datetime,
+) -> list[dict]:
+    signals = lead_signals(db.conn, leads, settings, careers or {}, now)
+    excluded = {lead.lead_id: exclusion_reason(lead, settings.funding.lead_filters)
+                for lead in leads}
+    kept = sorted((lead for lead in leads if not excluded[lead.lead_id]), key=lead_sort_key)
+    rank = {lead.lead_id: i for i, lead in enumerate(kept, 1)}
+    out = []
+    for lead in leads:
+        known = company_careers(careers or {}, lead.company)
+        out.append(lead_entry(lead, signals.get(lead.lead_id), rank.get(lead.lead_id),
+                              excluded[lead.lead_id], known.sector if known else None))
+    return out
+
+
+def build_dashboard_data(
+    db: Database, settings: Settings, now: datetime, careers: dict[str, Careers] | None = None
+) -> dict:
+    """`careers` (funding/report.careers_index of config/) names each lead's careers page and
+    ATS; without it a lead still gets its offers-based signal."""
     # Closed offers and postings older than jobs.max_age_days never reach the page.
     jobs = JobRepository(db.conn).list_canonical_scored(
         now=now, max_age_days=settings.jobs.max_age_days
@@ -348,7 +402,8 @@ def build_dashboard_data(db: Database, settings: Settings, now: datetime) -> dic
             {**job_entry(j, settings.strong_threshold, now), "closed": j.id in closed}
             for j in tracked
         ],
-        "leads": [lead_entry(lead) for lead in leads],
+        "leads": lead_entries(db, leads, settings, careers, now),
+        "leads_report_top": settings.funding.report.top,
         "runs": [run_entry(r) for r in runs],
         # Per source and per board: status at the latest collection, last attempt, last
         # success (pipelines/health.py). Aggregates and public board ids only.

@@ -87,7 +87,8 @@ def test_write_site_writes_both_files(tmp_path, dashboard_data):
     on_disk = json.loads(data_file.read_text(encoding="utf-8"))
     assert on_disk == json.loads(json.dumps(data))
     assert set(on_disk) == {
-        "generated_at", "thresholds", "jobs", "tracked", "leads", "runs", "health"}
+        "generated_at", "thresholds", "jobs", "tracked", "leads", "leads_report_top", "runs",
+        "health"}
 
 
 def test_the_page_has_dark_and_light_tokens_one_accent_and_reduced_motion():

@@ -49,7 +49,7 @@ def exclusion_reason(lead: LeadDetail, cfg: LeadFilterConfig) -> str | None:
 EARLY_ROUNDS = frozenset({"pre-seed", "seed", "series a", "series b"})
 
 
-def _sort_key(lead: LeadDetail) -> tuple:
+def lead_sort_key(lead: LeadDetail) -> tuple:
     """Hiring signal first, then early rounds (later/unknown after), then most recent.
     Amount is deliberately not a criterion: it favours foreign megadeals."""
     when = lead.published_at or lead.created_at
@@ -72,7 +72,7 @@ def select_leads(
             filtered[reason] = filtered.get(reason, 0) + 1
         else:
             kept.append(lead)
-    kept.sort(key=_sort_key)
+    kept.sort(key=lead_sort_key)
     cap = max(0, max_leads)
     return LeadSelection(
         selected=tuple(kept[:cap]), filtered=filtered, overflow=max(0, len(kept) - cap)

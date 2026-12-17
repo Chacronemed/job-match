@@ -15,9 +15,11 @@ from job_match.domain.models import (
     ExperienceStatus,
     FollowUp,
     FundingEvent,
+    FundingEventDetail,
     Job,
     Lead,
     LeadDetail,
+    OpenJobTitle,
     RawPayload,
     RunRecord,
     RunSummary,
@@ -536,6 +538,29 @@ class JobRepository:
             f"SELECT id FROM jobs WHERE closed_at IS NOT NULL AND id IN ({marks})", job_ids
         ).fetchall()
         return {r["id"] for r in rows}
+
+    def open_titles_by_company(
+        self, company_ids: list[int], since: datetime
+    ) -> list[OpenJobTitle]:
+        """Open, canonical jobs of these companies collected since `since`, whatever their
+        eligibility (an offer rejected for its experience still says the company hires)."""
+        ids = sorted({i for i in company_ids if i is not None})
+        if not ids:
+            return []
+        marks = ",".join("?" * len(ids))
+        rows = self._conn.execute(
+            f"""
+            SELECT j.company_id, j.title, j.url FROM jobs j
+              LEFT JOIN job_duplicates d ON d.duplicate_job_id = j.id
+             WHERE j.company_id IN ({marks})
+               AND d.duplicate_job_id IS NULL
+               AND j.closed_at IS NULL
+               AND j.collected_at >= ?
+             ORDER BY j.collected_at DESC, j.id DESC
+            """,
+            (*ids, since.isoformat()),
+        ).fetchall()
+        return [OpenJobTitle(r["company_id"], r["title"] or "", r["url"]) for r in rows]
 
     # -- closure check (M20) ------------------------------------------------
 
@@ -1193,6 +1218,39 @@ class FundingEventRepository:
             )
         return out
 
+    def list_since(self, since: date) -> list[FundingEventDetail]:
+        """Every funding event dated on/after `since` (event date, else the article's
+        publication date, else the collection date), oldest first."""
+        rows = self._conn.execute(
+            """
+            SELECT * FROM (
+              SELECT fe.id, fe.company_id, c.name AS company, fe.amount, fe.currency,
+                     fe.round, fe.sector, fe.evidence_json,
+                     COALESCE(fe.event_date, substr(a.published_at, 1, 10),
+                              substr(fe.collected_at, 1, 10)) AS d
+                FROM funding_events fe
+                JOIN companies c ON c.id = fe.company_id
+                LEFT JOIN articles a ON a.id = fe.article_id
+            ) WHERE d >= ?
+            ORDER BY d, id
+            """,
+            (since.isoformat(),),
+        ).fetchall()
+        return [
+            FundingEventDetail(
+                event_id=r["id"],
+                company_id=r["company_id"],
+                company=r["company"],
+                date=r["d"][:10],
+                amount=r["amount"],
+                currency=r["currency"],
+                round=r["round"],
+                sector=r["sector"],
+                evidence=json.loads(r["evidence_json"]) if r["evidence_json"] else {},
+            )
+            for r in rows
+        ]
+
     def count(self) -> int:
         return self._conn.execute("SELECT COUNT(*) FROM funding_events").fetchone()[0]
 
@@ -1284,7 +1342,7 @@ class LeadRepository:
             SELECT l.id AS lead_id, l.company_id, c.name AS company, l.priority, l.reason,
                    l.created_at, a.source_id AS source, a.url AS a_url, a.title AS a_title,
                    a.published_at, fe.amount, fe.currency, fe.round, fe.investors_json,
-                   fe.recruiting_signal, fe.evidence_json, fe.country,
+                   fe.recruiting_signal, fe.evidence_json, fe.country, fe.sector,
                    (SELECT COUNT(*) FROM jobs j
                       LEFT JOIN job_duplicates d ON d.duplicate_job_id = j.id
                      WHERE j.company_id = l.company_id
@@ -1325,6 +1383,7 @@ class LeadRepository:
                     evidence=json.loads(r["evidence_json"]) if r["evidence_json"] else {},
                     open_jobs=r["open_jobs"],
                     country=r["country"],
+                    sector=r["sector"],
                 )
             )
         return out

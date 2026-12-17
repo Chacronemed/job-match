@@ -52,6 +52,7 @@ SCRIPTS = (
     "triage.js",
     "lucide.js",
     "score.js",
+    "leadsreport.js",  # the Leads Markdown report, pure (Node-tested)
     "description.js",
     "ui.js",
     "palette.js",
@@ -186,9 +187,15 @@ def render_index(data: dict) -> str:
 
 
 AI_PROFILE = "ai-profile.json"
+FUNDING_REPORT = "funding-report.md"
 
 
-def write_site(data: dict, out_dir: Path, ai_profile: dict | None = None) -> tuple[Path, Path]:
+def write_site(
+    data: dict,
+    out_dir: Path,
+    ai_profile: dict | None = None,
+    funding_report: str | None = None,
+) -> tuple[Path, Path]:
     """Write `index.html`, `data.json`, the web app manifest and its icons, the self-hosted font
     (CSP `font-src 'self'`), the document renderer with its libraries and PDF fonts
     (`write_renderer`, ADR 0019) and `LICENSES.md` into `out_dir`; returns the first two paths.
@@ -196,6 +203,10 @@ def write_site(data: dict, out_dir: Path, ai_profile: dict | None = None) -> tup
     `ai_profile` (the anonymous skills summary, `ai/summary.py`) goes to `ai-profile.json`,
     a file only the Worker's cron reads (ADR 0016): it is never embedded in the page nor in
     `data.json`. Without it the file is removed, and the cron sends nothing.
+
+    `funding_report` (funding/report.py's Markdown) goes to `funding-report.md`, the file the
+    optional `/api/funding/report` route serves as is (no work in the Worker). Without it the
+    file is removed.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     profile_file = out_dir / AI_PROFILE
@@ -205,6 +216,11 @@ def write_site(data: dict, out_dir: Path, ai_profile: dict | None = None) -> tup
         )
     elif profile_file.exists():
         profile_file.unlink()
+    report_file = out_dir / FUNDING_REPORT
+    if funding_report is not None:
+        report_file.write_text(funding_report, encoding="utf-8")
+    elif report_file.exists():
+        report_file.unlink()
     (out_dir / "manifest.webmanifest").write_text(
         json.dumps(MANIFEST, ensure_ascii=False, indent=1), encoding="utf-8"
     )

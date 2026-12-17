@@ -40,7 +40,8 @@ def _by_id(data, job_id):
 def test_top_level_shape_and_thresholds(dashboard_data):
     data, seed = dashboard_data
     assert set(data) == {
-        "generated_at", "thresholds", "jobs", "tracked", "leads", "runs", "health"}
+        "generated_at", "thresholds", "jobs", "tracked", "leads", "leads_report_top", "runs",
+        "health"}
     assert data["thresholds"] == {"strong": 70, "min_score": 60}
     assert data["generated_at"] == seed.now.isoformat()
     json.dumps(data)  # serialisable as-is
@@ -181,6 +182,11 @@ def test_leads_include_notified_ones_with_evidence(dashboard_data):
     assert lead["investors"] == ["Shift4Good"]
     assert lead["article_url"] == "https://www.maddyness.com/acme-leve"
     assert lead["open_jobs"] == 1  # the strong Acme job; the duplicate is not counted
+    # The « Télécharger le rapport » fields, decided here, only formatted in the page.
+    assert lead["rank"] == 1 and lead["excluded"] is None
+    assert lead["signal"] == "none"  # default settings: no title family, no tech word
+    assert lead["devops_jobs"] == [] and lead["devops_count"] == 0
+    assert lead["careers_url"] is None and lead["ats"] is None and lead["sector"] is None
 
 
 def test_runs_are_the_last_thirty_job_runs_newest_first(dashboard_data):
@@ -261,3 +267,32 @@ def test_health_says_what_each_source_did_at_the_latest_collection(dashboard_dat
         "Alpha": "ok", "Beta": "skipped", "Delta": "blocked"}
     # Nothing private: no search keyword, no query, no offer.
     assert "by_keyword" not in json.dumps(health)
+
+
+def test_lead_signal_names_the_devops_offer_and_the_careers_page(seed_dashboard):
+    from job_match.config.schema import TitleRelevanceConfig
+    from job_match.domain.models import ContractType, Eligibility, Job, WorkplaceType
+    from job_match.funding.report import Careers
+    from job_match.persistence.repositories import JobRepository
+
+    settings = Settings(title_relevance=TitleRelevanceConfig(core=["devops"]))
+    careers = {"acme": Careers("https://acme.example.test/jobs", "lever", "Cloud")}
+    with Database(path=":memory:") as db:
+        seed = seed_dashboard(db)
+        JobRepository(db.conn).save(Job(
+            source="ats", source_job_id="acme-sre", title="Ingénieur DevOps junior",
+            company="Acme", location="Paris", workplace_type=WorkplaceType.HYBRID,
+            contract_type=ContractType.CDI, description="fabricated",
+            url="https://example.test/acme-sre", collected_at=seed.now,
+            company_id=seed.company, eligibility=Eligibility.REJECTED,
+            rejection_reason="EXPERIENCE",
+        ))
+        data = build_dashboard_data(db, settings, seed.now, careers)
+    lead = data["leads"][0]
+    assert data["leads_report_top"] == 20
+    # A rejected offer still says the company hires; the seed's duplicate does not count.
+    assert lead["signal"] == "devops" and lead["devops_count"] == 1
+    assert lead["devops_jobs"] == [{"title": "Ingénieur DevOps junior",
+                                    "url": "https://example.test/acme-sre"}]
+    assert (lead["careers_url"], lead["ats"], lead["sector"]) == (
+        "https://acme.example.test/jobs", "lever", "Cloud")
